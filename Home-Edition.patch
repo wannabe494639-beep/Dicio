@@ -1,0 +1,1571 @@
+diff --git a/HOME_EDITION.md b/HOME_EDITION.md
+new file mode 100644
+index 0000000..ca753ee
+--- /dev/null
++++ b/HOME_EDITION.md
+@@ -0,0 +1,72 @@
++# Dicio Home Edition
++
++Inoffizieller Fork von [Dicio 4.2](https://github.com/DicioTeam/dicio-android/tree/v4.2) auf Commit `fe675ede2bc06fbe9d226c775e7d020760215a90`. Der ursprüngliche Quellcode, die Hinweise der Autoren und die GPL-3.0-Lizenz in LICENSE bleiben erhalten. Änderungen der Home Edition sind im beigefügten Patch nachvollziehbar. Kein offizielles Produkt von Dicio, Xiaomi oder Google.
++
++## Lokale Installation
++
++Die Debug-App hat die feste ID `org.stypox.dicio.home`. Sie nutzt ein eigenes Datenverzeichnis und eine angepasste Startbildschirm-Verknüpfung. Die Original-App kann installiert bleiben. Eine Debug-Signatur ist für Tests gedacht. Bei einem eigenen Build mit anderem Schlüssel erfordert Android vor einem Wechsel die Deinstallation der Home Edition einschließlich ihrer Daten. Den Debug-Schlüssel nicht für Veröffentlichungen verwenden.
++
++1. APK auf das Redmi kopieren und öffnen oder per USB mit `adb install -r Dicio-Home-4.2-debug.apk` installieren. Die Freigabe zur Installation aus dieser Quelle anschließend wieder ausschalten.
++2. Deutsch wählen und zunächst über die Texteingabe testen. Für Offline-Sprache Vosk auswählen, das deutsche Modell vollständig laden und den Mikrofonzugriff erlauben. In Android eine deutsche Offline-Stimme installieren. Die Android-Systemstimme kann je nach Anbieter online arbeiten.
++3. In Dicio OpenWakeWord aktivieren und die Basisdateien laden. Für ein eigenes Wort ein vertrauenswürdiges, bereits trainiertes TFLite-Modell importieren. Erforderlich sind Float32, Eingang [1,16,96], Ausgang [1,1], höchstens 32 MiB. Der Import prüft die Tensoren und ersetzt die Datei erst danach. Das ist keine Prüfung der Erkennungsqualität. Training aus Text oder Sprachproben ist nicht integriert.
++4. Zum dauerhaften Hören den Mikrofon-Vordergrunddienst starten und die Benachrichtigung zulassen. Unter Einstellungen → Home Edition den Start nach Neustart gesondert aktivieren. Vor Android 11 versucht Dicio bei aktiviertem und eingerichtetem Wake Word den direkten Start. Ab Android 11 auf die Startbenachrichtigung tippen. Ohne Zustimmung bleibt der Neustart aus.
++5. In MIUI bei Bedarf Autostart für die Home Edition erlauben und den App-Energiesparmodus auf „Keine Beschränkungen“ setzen. Das kann den Verbrauch erhöhen. Mit ausgeschaltetem Display und nach längerer Ruhe separat prüfen. Für Bluetooth den Lautsprecher in Android koppeln und als Medienausgang auswählen. Keine eigene Bluetooth-Verbindung oder erzwungene Audiowege.
++
++Für das Redmi sind ARM64-Bibliotheken enthalten. OpenWakeWord verwendet pro Interpreter einen Rechenthread. Der Timer aktualisiert alle 250 statt 100 ms. Keine Messung von Laufzeit, Temperatur, Latenz, Fehlaktivierungen oder Akkuverbrauch. MIUI kann Dienste beenden. Timer verbleiben im App-Prozess, überstehen keinen Prozessabbruch oder Neustart und ersetzen keinen zuverlässigen Wecker.
++
++## Befehle und Änderungen gegenüber 4.2
++
++| Beispiel | Änderung und Grenze |
++|---|---|
++| Wie viel ist zwei plus drei | Deutscher Parser für Ziffern, viele Zahlwörter bis 999 und einfache Dezimalzahlen. Führende Quadratwurzel, Fehler bei nicht endlichen Ergebnissen und Division durch null behandelt. Keine allgemeine mathematische Grammatik. |
++| Stelle einen Timer für fünf Minuten | Deutscher Parser für Sekunden bis Tage und kombinierte Zeitspannen, z. B. „eine Stunde und fünf Minuten“. Bis 365 Tage. Zusätzlich „Timer abbrechen“. Ersatzton bei fehlender Alarm-URI. Keine freie Datumsinterpretation. |
++| Erzähl mir einen Witz | Neue Grammatik und drei deutsche Offline-Witze. Andere Sprachen können weiter Internet benötigen. |
++| Lies meine Benachrichtigungen vor | Neue Grammatik. Separaten Benachrichtigungszugriff in Android nur bei Bedarf freigeben. Dienstverbindung und formatierte Texte berücksichtigt, Protokollierung der Inhalte entfernt. Vorlesen bei gesperrtem Gerät blockiert. Im entsperrten Zustand können andere Anwesende mithören. |
++| Schalte die Taschenlampe ein | Neue Grammatik. Kamera mit Blitz auswählen, Fehler bei nicht verfügbarer Kamera behandeln. |
++| Nächster Titel | Neue Kurzformen und Tippfehler korrigiert. Android erhält Medientasten. Ob ein Player reagiert, hängt von seiner Mediensitzung ab. |
++
++Die drei fehlenden deutschen Wiki-Ressourcen wurden ergänzt. Neue Einstellungsdialoge sind deutsch. Vollständige Sprachabdeckung aller Formulierungen und aller Fremddienste ist nicht erreicht.
++
++## Personalisierung und Datenschutz
++
++Unter Einstellungen → Home Edition lassen sich Lautstärke der Sprachausgabe, Tempo, Tonhöhe und eine vom System gemeldete lokale deutsche Stimme einstellen. Tippen auf den Stimmennamen wechselt zur nächsten Stimme. Die Regler gelten für Android TTS. Eine Routine pro Zeile speichern, etwa
++
++```
++feierabend = pause | sage Schönen Feierabend
++guten morgen = sage Guten Morgen | start
++```
++
++Der erste Erkennungsvorschlag muss nach Normalisierung genau passen. Eigene Befehle haben außerhalb laufender Dialoge Vorrang. Pro Zeile sind bis zu acht Schritte aus „sage Text“, „pause“, „start“, „weiter“ und „zurück“ erlaubt. Medienereignisse werden der Reihe nach gesendet, Texte gesammelt und anschließend gesprochen. Keine Sprecherprüfung. Wer das entsperrte Telefon erreicht, kann diese Routinen auslösen. Keine Geräte-, Netzwerk- oder Shell-Befehle in Routinen. Einstellungen und Befehle liegen in privaten App-Einstellungen. Zum Löschen Text entfernen und speichern.
++
++* **Lokales Gerät** sendet nach Freigabe und Tastendruck ein JSON-Objekt per HTTPS POST an eine private IPv4-Adresse. Pfad, Nutzdaten und ggf. Bearer-Token gemäß Dokumentation des eigenen Geräts eintragen. Das TLS-Zertifikat muss von Android akzeptiert werden und zur IP passen. Keine Weiterleitung, keine automatische Gerätesuche, kein unverschlüsseltes HTTP und kein MQTT. Auch bei einer Zeitüberschreitung kann der Befehl ausgeführt worden sein.
++* **KI-Anfrage** ist ein separater Textdialog für einen selbst gewählten Chat-Completions-kompatiblen HTTPS-Endpunkt. Vollständige URL, Modellname, ggf. Bearer-Token und Frage eingeben. Freigabe gilt nur für den Dialog. Nur auf Tastendruck senden. Keine automatische Weiterleitung von Sprache oder Gesprächsverlauf. Antworten werden als Text angezeigt. Token werden nicht in Einstellungen gespeichert. Anbieter können Eingaben speichern und Gebühren berechnen.
++* Die neuen Dialoge benötigen keinen dauerhaft laufenden Hilfsserver. Ohne Netz funktionieren diese externen Anfragen nicht. Dicios bestehende Such-, Übersetzungs-, Wetter- und andere Webfunktionen können unabhängig vom KI-Schalter online gehen. Für Offline-Betrieb Modelle vorher laden, Online-Fähigkeiten abschalten und im Flugmodus prüfen. Keine neuen Analysedienste oder eingebauten Zugangsdaten. Siehe auch PRIVACY.md zum Original.
++
++## Projekt bauen
++
++JDK 21 für Gradle und zusätzlich JDK 17 für dicio-numbers installieren. Android SDK mit Plattform 36, Build Tools 35.0.0 und 36.0.0 sowie Platform Tools bereitstellen. ANDROID_HOME oder sdk.dir in local.properties setzen. Android-SDK-Lizenzen prüfen. Der Gradle-Wrapper verwendet Version 9.1.0. Der erste Build braucht Zugang zu GitHub, Gradle Plugin Portal, Maven Central und Google Maven für Plugins, CLDR-Daten und die festgelegten Dicio-Bibliotheken.
++
++```sh
++export JAVA_HOME=/pfad/zum/jdk21
++./gradlew -Porg.gradle.java.installations.paths=/pfad/zum/jdk17 :app:assembleDebug :app:testDebugUnitTest
++```
++
++Die APK liegt unter app/build/outputs/apk/debug/app-debug.apk. Testbericht unter app/build/reports/tests/testDebugUnitTest/index.html. Keine privaten Signaturschlüssel, lokalen SDK-Pfade oder Modell-Downloads im Quellpaket.
++
++## Google Home – experimenteller Quellcode, nicht Teil der lokalen APK
++
++Das offizielle [Android SDK](https://developers.home.google.com/apis/android/sdk) erfordert eine Google-Anmeldung und lokale Bereitstellung. Die Artefakte des [Google-Beispiels](https://github.com/google-home/google-home-api-sample-app-android) fehlen hier. Keine erfolgreiche Kompilierung, OAuth-Anmeldung oder reale Geräteaktion verifiziert.
++
++1. SDK gemäß Google-Anleitung nach lokaler Lizenzprüfung in Maven Local installieren. Der optionale Build erwartet com.google.android.gms, play-services-home und play-services-home-types jeweils 17.12.0. Bei anderen Versionen API, Kotlin-Version und Abhängigkeiten abgleichen. Nur für diese Variante ist mindestens API 29 eingestellt.
++2. In Google Home Developer Console und zugehörigem Google-Cloud-Projekt die App registrieren. Android-OAuth-Client mit Paket org.stypox.dicio.home und SHA-1 des verwendeten Signaturschlüssels aus `./gradlew :app:signingReport` anlegen. Einwilligungsbildschirm, Testnutzer und Gerätetypen nach Google-Vorgaben konfigurieren. Kein Client-Secret in der App. Für öffentliche Verteilung Freigabe und Lizenzkompatibilität gesondert prüfen.
++3. `./gradlew -PgoogleHome=true :app:assembleDebug` verwenden. Der Quellcode unter app/src/googleHome delegiert Konto und Einwilligung an das SDK. Vorgesehen sind manuelle Raum- und Geräteauswahl, eine Bestätigung sowie erneute Berechtigungsprüfung vor Ein/Aus. Nur eindeutige OnOff-Funktionen, etwa bei kompatiblen Lampen, Steckdosen, Schaltern und Lüftern. Kein Sprachzugriff auf Google-Geräte, keine automatische Schaltung, kein Dimmen. Freigaben im Google-Konto widerrufen. Internet, Play-Dienste, ein eingerichtetes Zuhause und je nach Gerät ein Hub können nötig sein.
++
++## Geräteprüfung noch offen
++
++Alle sechs Beispielsätze zunächst tippen, dann per Vosk sprechen. Timer ablaufen lassen und abbrechen. Bei Benachrichtigungen auch ohne Freigabe und mit Displaysperre testen. Kamera gleichzeitig in anderer App öffnen. Musik mit und ohne Player testen. Danach Neustart, MIUI-Ruhemodus, Bluetooth, eigene Wake-Datei und Offline-Stimme prüfen. Netzwerkdialoge nur mit eigenen Testzielen prüfen, einschließlich verweigerter Berechtigung und unerreichbarem Gerät. Automatische JVM-Tests prüfen keine reale Gerätewirkung.
++
++## Verifizierter Stand der Auslieferung
++
++Die lokale Debug-Variante wurde mit JDK 21, zusätzlichem JDK 17 und Android SDK 36 erfolgreich gebaut. Gradle meldete für `:app:assembleDebug :app:testDebugUnitTest` Erfolg. Alle 32 Tests des App-Moduls bestanden, davon elf neue Tests in HomeEditionTest. Keine übersprungenen Tests. Die elf neuen Tests erfassen beide Routinenfälle, Zahlen und Dauer, drei Rechenergebnisse, eine Timerdauer und die deutsche Befehlserkennung der sechs Fähigkeiten. Der separate Bericht enthält die Einzelfälle. Keine Instrumentierungstests, kein Installationsversuch auf Android, kein Live-Test der Netzwerkdialoge oder von Google Home.
++
++Die APK wurde mit apksigner (v1 und v2), zipalign (4 Byte) und aapt geprüft. Bestätigt wurden Dicio Home Edition, Version 4.2-home-debug, Paket org.stypox.dicio.home, minSdk 21, targetSdk 36 und die ARM64-Version von Vosk. SHA-1 des Debug-Zertifikats dieser APK ist `43:BC:3A:EF:8F:C3:2F:55:DD:18:8F:D5:61:83:07:83:B7:12:A3:F5`. Eigene Builds nutzen ihren eigenen Schlüssel. Prüfsummen der Dateien siehe SHA256SUMS.txt.
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index f7ffad9..49ebf85 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -1,4 +1,3 @@
+-import org.eclipse.jgit.api.Git
+ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+ import org.stypox.dicio.unicodeCldrPlugin.UnicodeCldrLanguagesTask
+ 
+@@ -25,13 +24,16 @@ plugins {
+     alias(libs.plugins.dicio.unicode.cldr.plugin)
+ }
+ 
++val googleHomeEnabled = providers.gradleProperty("googleHome").orNull == "true"
++
+ android {
+     namespace = "org.stypox.dicio"
+     compileSdk = libs.versions.compileSdk.get().toInt()
+ 
+     defaultConfig {
+-        applicationId = "org.stypox.dicio"
+-        minSdk = libs.versions.minSdk.get().toInt()
++        applicationId = "org.stypox.dicio.home"
++        buildConfigField("boolean", "GOOGLE_HOME", googleHomeEnabled.toString())
++        minSdk = if (googleHomeEnabled) 29 else libs.versions.minSdk.get().toInt()
+         targetSdk = libs.versions.targetSdk.get().toInt()
+         versionCode = 19
+         versionName = "4.2"
+@@ -44,18 +46,15 @@ android {
+         }
+     }
+ 
++    if (googleHomeEnabled) {
++        sourceSets["main"].java.srcDir("src/googleHome/kotlin")
++        sourceSets["debug"].manifest.srcFile("src/googleHome/AndroidManifest.xml")
++        sourceSets["release"].manifest.srcFile("src/googleHome/AndroidManifest.xml")
++    }
++
+     buildTypes {
+         debug {
+-            var normalizedGitBranch = gitBranch().replaceFirst("^[^A-Za-z]+", "").replace(Regex("[^0-9A-Za-z]+"), "")
+-            applicationIdSuffix = ".$normalizedGitBranch"
+-            versionNameSuffix = "-$normalizedGitBranch"
+-
+-            val isScreenshotTest = (project.findProperty("android.testInstrumentationRunnerArguments.class") as? String)
+-                ?.contains("creenshot") == true
+-            if (!isScreenshotTest) {
+-                // only change the app name if we are not taking screenshots
+-                resValue("string", "app_name", "Dicio-${gitBranch()}")
+-            }
++            versionNameSuffix = "-home-debug"
+         }
+         release {
+             isMinifyEnabled = false
+@@ -132,6 +131,10 @@ tasks.withType(UnicodeCldrLanguagesTask::class) {
+ }
+ 
+ dependencies {
++    if (googleHomeEnabled) {
++        implementation("com.google.android.gms:play-services-home:17.12.0")
++        implementation("com.google.android.gms:play-services-home-types:17.12.0")
++    }
+     // Desugaring
+     coreLibraryDesugaring(libs.desugar.jdk.libs)
+ 
+@@ -215,7 +218,3 @@ configurations.configureEach {
+         force(libs.test.core)
+     }
+ }
+-
+-fun gitBranch(): String {
+-    return Git.open(rootDir).use { it.repository.branch }
+-}
+diff --git a/app/src/googleHome/AndroidManifest.xml b/app/src/googleHome/AndroidManifest.xml
+new file mode 100644
+index 0000000..5ef0198
+--- /dev/null
++++ b/app/src/googleHome/AndroidManifest.xml
+@@ -0,0 +1,5 @@
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
++    <application>
++        <activity android:name="org.stypox.dicio.home.GoogleHomeActivity" android:exported="false" />
++    </application>
++</manifest>
+diff --git a/app/src/googleHome/kotlin/GoogleHomeActivity.kt b/app/src/googleHome/kotlin/GoogleHomeActivity.kt
+new file mode 100644
+index 0000000..a0f0769
+--- /dev/null
++++ b/app/src/googleHome/kotlin/GoogleHomeActivity.kt
+@@ -0,0 +1,139 @@
++package org.stypox.dicio.home
++
++import android.app.KeyguardManager
++import android.os.Bundle
++import androidx.activity.ComponentActivity
++import androidx.activity.compose.setContent
++import androidx.compose.foundation.layout.*
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.*
++import androidx.compose.runtime.*
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.dp
++import androidx.lifecycle.lifecycleScope
++import com.google.home.*
++import com.google.home.matter.standard.*
++import kotlinx.coroutines.*
++import kotlinx.coroutines.flow.first
++
++/** Optional build. The SDK owns the OAuth consent flow and its tokens. */
++class GoogleHomeActivity : ComponentActivity() {
++    private lateinit var client: HomeClient
++    private var status by mutableStateOf("Google-Konto verbinden und Geräte freigeben.")
++    private var busy by mutableStateOf(false)
++    private var devices by mutableStateOf(emptyList<Target>())
++    private data class Target(val room: String, val device: HomeDevice)
++    private data class Request(val target: Target, val on: Boolean)
++
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        try {
++            client = Home.getClient(applicationContext, homeConfig = HomeConfig(
++                coroutineContext = Dispatchers.IO,
++                factoryRegistry = FactoryRegistry(
++                    types = listOf(OnOffLightDevice, DimmableLightDevice, ColorTemperatureLightDevice,
++                        ExtendedColorLightDevice, OnOffLightSwitchDevice, OnOffPluginUnitDevice, FanDevice),
++                    traits = listOf(OnOff)
++                ),
++                homePlatformScope = HomeConfig.HomePlatformScope.HOME_PLATFORM_SCOPE_VERSION_1
++            ))
++            client.registerActivityResultCallerForPermissions(this)
++        } catch (_: Exception) {
++            status = "Google Home konnte nicht starten. Prüfe Play-Dienste und OAuth-Konfiguration."
++            setContent { MaterialTheme { Text(status, Modifier.safeDrawingPadding()) } }
++            return
++        }
++        setContent {
++            MaterialTheme {
++                var room by remember { mutableStateOf<String?>(null) }
++                var request by remember { mutableStateOf<Request?>(null) }
++                Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
++                    .padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
++                    Text("Google Home", style = MaterialTheme.typography.headlineMedium)
++                    Text(status)
++                    Button(enabled = !busy, onClick = {
++                        room = null
++                        devices = emptyList()
++                        runCommand {
++                            val result = client.requestPermissions(ForcePermissionFlow.FORCE_LAUNCH)
++                            if (result.status != PermissionsResultStatus.SUCCESS) {
++                                status = "Zugriff nicht erteilt."
++                                return@runCommand
++                            }
++                            devices = withTimeout(20000) {
++                                client.structures().first().flatMap { house ->
++                                    val rooms = house.rooms().first().associate { it.id to it.name }
++                                    house.devices().first().map { device ->
++                                        Target("${house.name} · ${rooms[device.roomId] ?: "Ohne Raum"}", device)
++                                    }
++                                }
++                            }
++                            status = if (devices.isEmpty()) "Keine Geräte freigegeben." else "Raum wählen"
++                        }
++                    }) { Text("Freigaben verwalten und laden") }
++                    devices.map { it.room }.distinct().sorted().forEach {
++                        FilterChip(selected = room == it, onClick = { room = it }, label = { Text(it) })
++                    }
++                    devices.filter { it.room == room }.forEach { target ->
++                        Text(target.device.name)
++                        Row {
++                            for (on in listOf(true, false)) {
++                                TextButton(enabled = !busy, onClick = { request = Request(target, on) }) {
++                                    Text(if (on) "Einschalten" else "Ausschalten")
++                                }
++                            }
++                        }
++                    }
++                }
++                request?.let { action ->
++                    AlertDialog(onDismissRequest = { request = null },
++                        title = { Text(if (action.on) "Einschalten?" else "Ausschalten?") },
++                        text = { Text("${action.target.room} · ${action.target.device.name}\n${action.target.device.id}") },
++                        dismissButton = { TextButton(onClick = { request = null }) { Text("Abbrechen") } },
++                        confirmButton = { Button(onClick = {
++                            request = null
++                            runCommand { withTimeout(10000) { switch(action) } }
++                        }) { Text("Bestätigen") } })
++                }
++            }
++        }
++    }
++
++    private fun runCommand(block: suspend () -> Unit) {
++        if (busy) return
++        busy = true
++        status = "Verbindung wird hergestellt …"
++        lifecycleScope.launch {
++            try {
++                block()
++            } catch (_: TimeoutCancellationException) {
++                status = "Zeitüberschreitung. Prüfe den Gerätezustand vor einem erneuten Versuch."
++            } catch (e: CancellationException) {
++                throw e
++            } catch (_: Exception) {
++                status = "Google Home oder Gerät nicht erreichbar. Prüfe Verbindung und Freigabe."
++            } finally {
++                busy = false
++            }
++        }
++    }
++
++    private suspend fun switch(action: Request) {
++        val device = client.devices().first().singleOrNull { it.id == action.target.device.id }
++        val trait = device?.types()?.first()?.flatMap { it.traits() }
++            ?.filterIsInstance<OnOff>()?.distinct()?.singleOrNull()
++        if (trait == null) {
++            status = "Kein eindeutiger Ein-/Ausschalter verfügbar."
++            return
++        }
++        if (client.hasPermissions().first() != PermissionsState.GRANTED ||
++            getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
++            !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
++            status = "Bitte entsperren und Freigabe prüfen."
++            return
++        }
++        if (action.on) trait.on() else trait.off()
++        status = "Schaltbefehl gesendet."
++    }
++}
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index c66e4da..8caa457 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -115,12 +115,10 @@
+ 
+         <receiver
+             android:name=".io.wake.BootBroadcastReceiver"
+-            android:exported="true">
++            android:exported="false">
+             <intent-filter>
+                 <category android:name="android.intent.category.DEFAULT"/>
+                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+-                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+-                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+             </intent-filter>
+         </receiver>
+ 
+diff --git a/app/src/main/kotlin/org/stypox/dicio/di/SkillContextImpl.kt b/app/src/main/kotlin/org/stypox/dicio/di/SkillContextImpl.kt
+index f7cf188..5a8f71e 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/di/SkillContextImpl.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/di/SkillContextImpl.kt
+@@ -42,7 +42,7 @@ class SkillContextImpl private constructor(
+ 
+             if (lastParserFormatter?.second?.equals(currentLocale) != true) {
+                 lastParserFormatter = try {
+-                    Pair(ParserFormatter(currentLocale), currentLocale)
++                    Pair(if (currentLocale.language == "de") org.stypox.dicio.home.germanNumbers() else ParserFormatter(currentLocale), currentLocale)
+                 } catch (ignored: IllegalArgumentException) {
+                     // current locale is not supported by dicio-numbers
+                     Pair(null, currentLocale)
+diff --git a/app/src/main/kotlin/org/stypox/dicio/eval/SkillEvaluator.kt b/app/src/main/kotlin/org/stypox/dicio/eval/SkillEvaluator.kt
+index b5be164..fc9ca27 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/eval/SkillEvaluator.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/eval/SkillEvaluator.kt
+@@ -96,6 +96,21 @@ class SkillEvaluatorImpl(
+     }
+ 
+     private suspend fun evaluateMatchingSkill(utterances: List<String>) {
++        if (!skillRanker.hasAnyBatches()) {
++            try {
++                val result = org.stypox.dicio.home.routine(skillContext.android, utterances.first())
++                if (result != null) {
++                    addInteractionFromPending(result)
++                    withContext(Dispatchers.Main) {
++                        skillContext.speechOutputDevice.speak(result.getSpeechOutput(skillContext))
++                    }
++                    return
++                }
++            } catch (e: Exception) {
++                addErrorInteractionFromPending(e)
++                return
++            }
++        }
+         val (chosenInput, chosenSkill) = try {
+             utterances.firstNotNullOfOrNull { input: String ->
+                 skillContext.standardMatchHelper = MatchHelper(skillContext.parserFormatter, input)
+diff --git a/app/src/main/kotlin/org/stypox/dicio/home/GermanNumbers.kt b/app/src/main/kotlin/org/stypox/dicio/home/GermanNumbers.kt
+new file mode 100644
+index 0000000..e4b3b7e
+--- /dev/null
++++ b/app/src/main/kotlin/org/stypox/dicio/home/GermanNumbers.kt
+@@ -0,0 +1,101 @@
++package org.stypox.dicio.home
++
++import org.dicio.numbers.ParserFormatter
++import org.dicio.numbers.formatter.Formatter
++import org.dicio.numbers.parser.Parser
++import org.dicio.numbers.parser.lexer.TokenStream
++import org.dicio.numbers.unit.Duration
++import org.dicio.numbers.unit.MixedFraction
++import org.dicio.numbers.unit.Number
++import java.time.LocalDateTime
++import java.time.LocalTime
++import java.time.format.DateTimeFormatter
++import java.util.Locale
++
++internal fun germanNumbers() = ParserFormatter(GermanFormatter(), GermanParser())
++
++private class GermanFormatter : Formatter("config/de") {
++    override fun niceNumber(mixedFraction: MixedFraction, speech: Boolean): String {
++        val n = mixedFraction.whole + mixedFraction.numerator.toDouble() / mixedFraction.denominator
++        return pronounceNumber(if (mixedFraction.negative) -n else n, 4, false, false, false)
++    }
++
++    override fun pronounceNumber(number: Double, places: Int, shortScale: Boolean, scientific: Boolean, ordinal: Boolean) =
++        java.text.NumberFormat.getNumberInstance(Locale.GERMAN).apply {
++            maximumFractionDigits = places
++            isGroupingUsed = false
++        }.format(number) + if (ordinal) "." else ""
++
++    override fun niceTime(time: LocalTime, speech: Boolean, use24Hour: Boolean, showAmPm: Boolean) =
++        time.format(DateTimeFormatter.ofPattern("HH:mm")) + if (speech) " Uhr" else ""
++}
++
++// Reuse the library's token boundaries. Interpret token text independently of English categories.
++private class GermanParser : Parser("config/en-us") {
++    private val words = buildMap<String, Int> {
++        val units = "null eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn".split(" ")
++        units.forEachIndexed { index, name -> put(name, index) }
++        put("ein", 1)
++        put("eine", 1)
++        put("einen", 1)
++        val tens = "zwanzig dreißig vierzig fünfzig sechzig siebzig achtzig neunzig"
++        tens.split(" ").forEachIndexed { i, name ->
++            put(name, 20 + i * 10)
++            for (j in 1..9) put((if (j == 1) "ein" else units[j]) + "und" + name, 20 + i * 10 + j)
++        }
++    }
++
++    private fun integer(word: String): Long? {
++        word.toLongOrNull()?.let { return it }
++        words[word]?.let { return it.toLong() }
++        val cut = word.indexOf("hundert")
++        if (cut < 0) return null
++        val hundreds = if (cut == 0) 1 else words[word.take(cut)] ?: return null
++        val rest = word.drop(cut + 7)
++        return hundreds * 100L + (if (rest.isEmpty()) 0 else words[rest] ?: return null)
++    }
++
++    private fun read(stream: TokenStream, integerOnly: Boolean): Number? {
++        val whole = integer(stream[0].value.lowercase(Locale.GERMAN)) ?: return null
++        stream.position++
++        if (!integerOnly && stream[0].value in listOf(",", "komma", ".")) {
++            val part = stream[1].value.lowercase(Locale.GERMAN)
++            val fraction = if (part.all(Char::isDigit)) part else integer(part)?.toString()
++            if (!fraction.isNullOrEmpty()) {
++                stream.position += 2
++                return Number("$whole.$fraction".toDouble())
++            }
++        }
++        return Number(whole)
++    }
++
++    override fun extractNumber(tokenStream: TokenStream, shortScale: Boolean, preferOrdinal: Boolean, integerOnly: Boolean): () -> Number? =
++        { read(tokenStream, integerOnly) }
++
++    override fun extractDuration(tokenStream: TokenStream, shortScale: Boolean): () -> Duration? = {
++        var seconds = 0.0
++        while (!tokenStream.finished()) {
++            val start = tokenStream.position
++            if (seconds > 0 && tokenStream[0].isValue("und")) tokenStream.position++
++            val n = read(tokenStream, false)
++            val unit = when (tokenStream[0].value.lowercase(Locale.GERMAN)) {
++                "sekunde", "sekunden", "sek" -> 1
++                "minute", "minuten", "min" -> 60
++                "stunde", "stunden", "std" -> 3600
++                "tag", "tage", "tagen" -> 86400
++                else -> 0
++            }
++            val value = if (n == null) 0.0 else if (n.isDecimal) n.decimalValue() else n.integerValue().toDouble()
++            if (unit == 0 || value <= 0 || seconds + value * unit > 31536000) {
++                tokenStream.position = start
++                break
++            }
++            seconds += value * unit
++            tokenStream.position++
++        }
++        if (seconds >= 0.001) Duration((seconds * 1e9).toLong()) else null
++    }
++
++    override fun extractDateTime(tokenStream: TokenStream, shortScale: Boolean, preferMonthBeforeDay: Boolean, now: LocalDateTime): () -> LocalDateTime? =
++        { null }
++}
+diff --git a/app/src/main/kotlin/org/stypox/dicio/home/HomeSettings.kt b/app/src/main/kotlin/org/stypox/dicio/home/HomeSettings.kt
+new file mode 100644
+index 0000000..cdfaecb
+--- /dev/null
++++ b/app/src/main/kotlin/org/stypox/dicio/home/HomeSettings.kt
+@@ -0,0 +1,110 @@
++package org.stypox.dicio.home
++
++import android.app.KeyguardManager
++import android.content.Context
++import android.media.AudioManager
++import android.view.KeyEvent
++import androidx.compose.foundation.layout.*
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.*
++import androidx.compose.runtime.*
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.unit.dp
++import org.dicio.skill.context.SkillContext
++import org.stypox.dicio.io.graphical.HeadlineSpeechSkillOutput
++
++internal fun Context.homePrefs() = getSharedPreferences("home", Context.MODE_PRIVATE)
++
++@Composable
++internal fun HomeSettings() {
++    val context = LocalContext.current
++    val prefs = remember { context.homePrefs() }
++    var open by remember { mutableStateOf(false) }
++    TextButton(onClick = { open = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
++        Text("Home Edition · Stimme und Routinen")
++    }
++    if (org.stypox.dicio.BuildConfig.GOOGLE_HOME) {
++        TextButton(onClick = {
++            context.startActivity(android.content.Intent().setClassName(context, "org.stypox.dicio.home.GoogleHomeActivity"))
++        }, modifier = Modifier.padding(horizontal = 12.dp)) { Text("Google Home") }
++    }
++    if (!open) return
++    var boot by remember { mutableStateOf(prefs.getBoolean("boot", false)) }
++    var source by remember { mutableStateOf(prefs.getString("commands", "").orEmpty()) }
++    var error by remember { mutableStateOf("") }
++    val levels = remember { mutableStateMapOf<String, Float>() }
++    val voices = remember { mutableStateListOf<String>() }
++    var voice by remember { mutableStateOf(prefs.getString("voice", "").orEmpty()) }
++    DisposableEffect(context) {
++        var engine: android.speech.tts.TextToSpeech? = null
++        engine = android.speech.tts.TextToSpeech(context) { status ->
++            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
++                voices.addAll(engine?.voices.orEmpty().filter {
++                    it.locale.language == "de" && !it.isNetworkConnectionRequired
++                }.map { it.name }.sorted())
++            }
++        }
++        onDispose { engine?.shutdown() }
++    }
++    AlertDialog(
++        onDismissRequest = { open = false },
++        title = { Text("Home Edition") },
++        text = {
++            Column(Modifier.verticalScroll(rememberScrollState())) {
++                Text("Aktivierungswort nach Neustart starten (ab Android 11 per Hinweis)")
++                Switch(checked = boot, onCheckedChange = { boot = it })
++                for ((key, label) in listOf("volume" to "Lautstärke", "rate" to "Tempo", "pitch" to "Tonhöhe")) {
++                    val value = levels[key] ?: prefs.getFloat(key, 1f)
++                    Text("$label · ${(value * 100).toInt()} %")
++                    Slider(value, { levels[key] = it }, valueRange = if (key == "volume") 0f..1f else 0.5f..2f)
++                }
++                Text("Android-Sprachausgabe")
++                TextButton(onClick = {
++                    val choices = listOf("") + voices
++                    voice = choices[(choices.indexOf(voice) + 1) % choices.size]
++                }) { Text(voice.ifEmpty { "Systemstimme" } + " ›") }
++                Text("Tippen wechselt zwischen lokalen deutschen Stimmen. Eine Routine pro Zeile. Beispiel")
++                Text("guten morgen = sage Guten Morgen | start")
++                Text("Aktionen mit | trennen. Möglich sind sage Text, pause, start, weiter und zurück. Medienaktionen erlaubst du beim Speichern für jede Stimme am entsperrten Gerät.")
++                OutlinedTextField(source, { source = it }, label = { Text("Sprachbefehle") })
++                if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
++            }
++        },
++        confirmButton = { TextButton(onClick = {
++            try {
++                routines(source)
++                val edit = prefs.edit().putBoolean("boot", boot).putString("commands", source).putString("voice", voice)
++                levels.forEach { (key, value) -> edit.putFloat(key, value) }
++                edit.apply()
++                open = false
++            } catch (e: IllegalArgumentException) { error = e.message.orEmpty() }
++        }) { Text("Speichern") } },
++        dismissButton = { TextButton(onClick = { open = false }) { Text("Abbrechen") } }
++    )
++}
++
++internal fun routine(context: Context, input: String): HeadlineSpeechSkillOutput? {
++    val actions = routines(context.homePrefs().getString("commands", "").orEmpty())[phrase(input)] ?: return null
++    val reply = mutableListOf<String>()
++    if ((context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked) {
++        reply.add("Bitte entsperre das Gerät für diese Routine.")
++    } else {
++        for (action in actions) {
++            val key = when (action) {
++                "start" -> KeyEvent.KEYCODE_MEDIA_PLAY
++                "pause" -> KeyEvent.KEYCODE_MEDIA_PAUSE
++                "weiter" -> KeyEvent.KEYCODE_MEDIA_NEXT
++                "zurück" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
++                else -> { reply.add(action.removePrefix("sage ")); continue }
++            }
++            val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
++            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
++            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
++        }
++    }
++    return object : HeadlineSpeechSkillOutput {
++        override fun getSpeechOutput(ctx: SkillContext) = reply.joinToString(" ").ifEmpty { "Medienbefehl gesendet." }
++    }
++}
+diff --git a/app/src/main/kotlin/org/stypox/dicio/home/NetworkTools.kt b/app/src/main/kotlin/org/stypox/dicio/home/NetworkTools.kt
+new file mode 100644
+index 0000000..f0d5781
+--- /dev/null
++++ b/app/src/main/kotlin/org/stypox/dicio/home/NetworkTools.kt
+@@ -0,0 +1,116 @@
++package org.stypox.dicio.home
++
++import android.app.KeyguardManager
++import android.content.Context
++import androidx.compose.foundation.layout.*
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.*
++import androidx.compose.runtime.*
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.text.input.PasswordVisualTransformation
++import androidx.compose.ui.unit.dp
++import kotlinx.coroutines.*
++import okhttp3.HttpUrl.Companion.toHttpUrl
++import okhttp3.MediaType.Companion.toMediaType
++import okhttp3.OkHttpClient
++import okhttp3.Request
++import okhttp3.RequestBody.Companion.toRequestBody
++import org.json.JSONArray
++import org.json.JSONObject
++import java.net.InetAddress
++import java.net.Proxy
++import java.util.concurrent.TimeUnit
++
++private fun send(ai: Boolean, endpoint: String, token: String, model: String, body: String): String {
++    val url = endpoint.trim().toHttpUrl()
++    require(url.isHttps && url.username.isEmpty() && url.password.isEmpty() && url.fragment == null)
++    if (!ai) {
++        require(url.host.matches(Regex("[0-9]+([.][0-9]+){3}")))
++        require(InetAddress.getByName(url.host).isSiteLocalAddress)
++    }
++    val client = OkHttpClient.Builder().proxy(Proxy.NO_PROXY).retryOnConnectionFailure(false)
++        .followRedirects(false).followSslRedirects(false).callTimeout(20, TimeUnit.SECONDS).build()
++    val json = if (ai) JSONObject().put("model", model)
++        .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", body)))
++        else JSONObject(body)
++    val request = Request.Builder().url(url)
++        .post(json.toString().toRequestBody("application/json".toMediaType()))
++    if (token.isNotBlank()) request.header("Authorization", "Bearer $token")
++    return client.newCall(request.build()).execute().use { response ->
++        when {
++            !response.isSuccessful -> "HTTP ${response.code} – Zugang und Geräteadresse prüfen."
++            !ai -> "HTTP ${response.code} – Anfrage angenommen. Gerätezustand bitte prüfen."
++            else -> {
++                val source = response.body.source()
++                if (source.request(262145L)) return@use "Antwort zu groß."
++                JSONObject(source.readUtf8()).getJSONArray("choices").getJSONObject(0)
++                    .getJSONObject("message").getString("content")
++            }
++        }
++    }
++}
++
++@Composable
++internal fun NetworkTools() {
++    var mode by remember { mutableStateOf<Boolean?>(null) }
++    Row(Modifier.padding(horizontal = 12.dp)) {
++        TextButton(onClick = { mode = false }) { Text("Lokales Gerät") }
++        TextButton(onClick = { mode = true }) { Text("KI-Anfrage") }
++    }
++    val ai = mode ?: return
++    val context = LocalContext.current
++    val scope = rememberCoroutineScope()
++    var enabled by remember { mutableStateOf(false) }
++    var url by remember { mutableStateOf("") }
++    var model by remember { mutableStateOf("") }
++    var token by remember { mutableStateOf("") }
++    var body by remember { mutableStateOf("") }
++    var result by remember { mutableStateOf("") }
++    var busy by remember { mutableStateOf(false) }
++    AlertDialog(
++        onDismissRequest = { if (!busy) mode = null },
++        title = { Text(if (ai) "KI-Anfrage" else "Lokales Gerät") },
++        text = {
++            Column(Modifier.verticalScroll(rememberScrollState())) {
++                Text(if (ai) "Online für diesen Dialog erlauben. Die Frage wird an den angegebenen Anbieter gesendet. Antworten führen keine Aktionen aus."
++                    else "Eine HTTPS-Anfrage per POST an eine private IPv4-Adresse senden. Verwende nur ein eigenes Gerät mit vertrauenswürdigem Zertifikat.")
++                Switch(enabled = !busy, checked = enabled, onCheckedChange = { enabled = it })
++                OutlinedTextField(url, { url = it }, singleLine = true, enabled = !busy, label = { Text("HTTPS-Adresse mit Pfad") })
++                if (ai) OutlinedTextField(model, { model = it }, enabled = !busy, label = { Text("Modell") })
++                OutlinedTextField(token, { token = it }, enabled = !busy, singleLine = true,
++                    visualTransformation = PasswordVisualTransformation(), label = { Text("Optionaler Bearer-Token") })
++                OutlinedTextField(body, { body = it }, enabled = !busy, label = { Text(if (ai) "Frage" else "JSON-Objekt") })
++                Text(result)
++            }
++        },
++        confirmButton = {
++            Button(enabled = enabled && !busy && url.isNotBlank() && body.isNotBlank() && (!ai || model.isNotBlank()),
++                onClick = {
++                    if ((context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked) {
++                        result = "Bitte zuerst entsperren."
++                    } else {
++                        busy = true
++                        result = "Anfrage läuft …"
++                        scope.launch {
++                            try {
++                                result = withContext(Dispatchers.IO) { send(ai, url, token, model, body) }
++                            } catch (e: CancellationException) {
++                                throw e
++                            } catch (_: IllegalArgumentException) {
++                                result = "Adresse prüfen. Für lokale Geräte ist eine private IPv4-Adresse erforderlich."
++                            } catch (_: org.json.JSONException) {
++                                result = "JSON oder Antwortformat ungültig."
++                            } catch (_: Exception) {
++                                result = "Ziel nicht erreichbar. Netzwerk und Zertifikat prüfen. Der Gerätezustand ist unbekannt."
++                            } finally {
++                                busy = false
++                            }
++                        }
++                    }
++                }) { Text(if (ai) "Frage senden" else "Gerätebefehl senden") }
++        },
++        dismissButton = { TextButton(enabled = !busy, onClick = { mode = null }) { Text("Schließen") } }
++    )
++}
+diff --git a/app/src/main/kotlin/org/stypox/dicio/home/Routines.kt b/app/src/main/kotlin/org/stypox/dicio/home/Routines.kt
+new file mode 100644
+index 0000000..1bcfe81
+--- /dev/null
++++ b/app/src/main/kotlin/org/stypox/dicio/home/Routines.kt
+@@ -0,0 +1,17 @@
++package org.stypox.dicio.home
++
++internal fun phrase(text: String) = text.trim().trimEnd('.', '!', '?')
++    .lowercase().replace(Regex("\\s+"), " ")
++
++internal fun routines(source: String): Map<String, List<String>> = buildMap {
++    for ((index, line) in source.lines().withIndex()) {
++        if (line.isBlank()) continue
++        val trigger = phrase(line.substringBefore('='))
++        val actions = line.substringAfter('=', "").split('|').map(String::trim)
++        require(trigger.isNotBlank() && trigger !in this && actions.size <= 8 && actions.all {
++            it in setOf("pause", "start", "weiter", "zurück") ||
++                (it.startsWith("sage ") && it.length <= 500)
++        }) { "Zeile ${index + 1} prüfen. Jeder Befehl muss eindeutig sein und 1 bis 8 gültige Aktionen enthalten." }
++        put(trigger, actions)
++    }
++}
+diff --git a/app/src/main/kotlin/org/stypox/dicio/io/speech/AndroidTtsSpeechDevice.kt b/app/src/main/kotlin/org/stypox/dicio/io/speech/AndroidTtsSpeechDevice.kt
+index 16ad0f5..8161247 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/io/speech/AndroidTtsSpeechDevice.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/io/speech/AndroidTtsSpeechDevice.kt
+@@ -1,5 +1,6 @@
+ package org.stypox.dicio.io.speech
+ 
++import org.stypox.dicio.home.homePrefs
+ import android.content.Context
+ import android.speech.tts.TextToSpeech
+ import android.speech.tts.UtteranceProgressListener
+@@ -10,7 +11,7 @@ import org.dicio.skill.context.SpeechOutputDevice
+ import org.stypox.dicio.R
+ import java.util.Locale
+ 
+-class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : SpeechOutputDevice {
++class AndroidTtsSpeechDevice(private var context: Context, private val locale: Locale) : SpeechOutputDevice {
+     private var textToSpeech: TextToSpeech? = null
+     private var initializedCorrectly = false
+     private val runnablesWhenFinished: MutableList<Runnable> = ArrayList()
+@@ -56,8 +57,19 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
+     override fun speak(speechOutput: String) {
+         if (initializedCorrectly) {
+             lastUtteranceId += 1
++            val prefs = context.homePrefs()
++            textToSpeech?.apply {
++                setPitch(prefs.getFloat("pitch", 1f))
++                setSpeechRate(prefs.getFloat("rate", 1f))
++                val name = prefs.getString("voice", "")
++                if (name.isNullOrBlank()) setLanguage(locale)
++                else voices.orEmpty().firstOrNull { it.name == name && !it.isNetworkConnectionRequired }?.let { setVoice(it) }
++            }
++            val params = android.os.Bundle().apply {
++                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, prefs.getFloat("volume", 1f))
++            }
+             textToSpeech?.speak(
+-                speechOutput, TextToSpeech.QUEUE_ADD, null,
++                speechOutput, TextToSpeech.QUEUE_ADD, params,
+                 "dicio_$lastUtteranceId"
+             )
+         } else {
+diff --git a/app/src/main/kotlin/org/stypox/dicio/io/wake/BootBroadcastReceiver.kt b/app/src/main/kotlin/org/stypox/dicio/io/wake/BootBroadcastReceiver.kt
+index c4f3e56..e31f1f4 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/io/wake/BootBroadcastReceiver.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/io/wake/BootBroadcastReceiver.kt
+@@ -1,5 +1,6 @@
+ package org.stypox.dicio.io.wake
+ 
++import org.stypox.dicio.home.homePrefs
+ import android.Manifest.permission.RECORD_AUDIO
+ import android.content.BroadcastReceiver
+ import android.content.Context
+@@ -17,6 +18,7 @@ class BootBroadcastReceiver : BroadcastReceiver() {
+     @Inject lateinit var wakeDevice: WakeDeviceWrapper
+ 
+     override fun onReceive(context: Context, intent: Intent) {
++        if (intent.action != Intent.ACTION_BOOT_COMPLETED || !context.homePrefs().getBoolean("boot", false)) return
+         Log.d(TAG, "Got intent ${intent.action}")
+ 
+         if (ContextCompat.checkSelfPermission(context, RECORD_AUDIO) !=
+diff --git a/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OpenWakeWordDevice.kt b/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OpenWakeWordDevice.kt
+index 9027a73..e22b008 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OpenWakeWordDevice.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OpenWakeWordDevice.kt
+@@ -137,22 +137,40 @@ class OpenWakeWordDevice(
+             // Use a partial file to ensure atomicity
+             val userWakeFile = userWakeFile(context)
+             withContext(Dispatchers.IO) {
+-                val partialFile = File.createTempFile(userWakeFile.name, ".part", context.cacheDir)
+-                val inputStream = context.contentResolver.openInputStream(source)
+-                if (inputStream != null) {
+-                    inputStream.use { source ->
+-                        partialFile.outputStream().use {
+-                            source.copyTo(it)
++                val directory = requireNotNull(userWakeFile.parentFile)
++                directory.mkdirs()
++                val partialFile = File.createTempFile("wake", ".part", directory)
++                try {
++                    val input = context.contentResolver.openInputStream(source)
++                        ?: throw IOException("Modell nicht lesbar")
++                    input.use {
++                        partialFile.outputStream().use { out ->
++                            val buffer = ByteArray(16384)
++                            var size = 0L
++                            while (true) {
++                                val count = input.read(buffer)
++                                if (count < 0) break
++                                size += count
++                                require(size <= 32L * 1024 * 1024)
++                                out.write(buffer, 0, count)
++                            }
+                         }
+                     }
+-
+-                    // Remove the previous file if it already exists
+-                    userWakeFile.delete()
+-                    userWakeFile.parentFile?.mkdirs()
+-                    val renameOk = partialFile.renameTo(userWakeFile)
+-                    if (!renameOk) {
+-                        throw IOException("Cannot rename partial file $partialFile to actual file $userWakeFile")
++                    val model = org.tensorflow.lite.Interpreter(partialFile)
++                    try {
++                        require(model.inputTensorCount == 1 && model.outputTensorCount == 1)
++                        val inputTensor = model.getInputTensor(0)
++                        val outputTensor = model.getOutputTensor(0)
++                        require(inputTensor.shape().contentEquals(intArrayOf(1, 16, 96)))
++                        require(outputTensor.shape().contentEquals(intArrayOf(1, 1)))
++                        require(inputTensor.dataType() == org.tensorflow.lite.DataType.FLOAT32)
++                        require(outputTensor.dataType() == org.tensorflow.lite.DataType.FLOAT32)
++                    } finally {
++                        model.close()
+                     }
++                    android.system.Os.rename(partialFile.path, userWakeFile.path)
++                } finally {
++                    partialFile.delete()
+                 }
+             }
+         }
+diff --git a/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OwwModel.kt b/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OwwModel.kt
+index 635f986..c3b1e0e 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OwwModel.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OwwModel.kt
+@@ -112,7 +112,7 @@ class OwwModel(
+         const val WAKE_INPUT_COUNT = 16 // hardcoded in the model
+ 
+         private fun loadModel(modelPath: File, inputDims: IntArray? = null): Interpreter {
+-            val interpreter = Interpreter(modelPath)
++            val interpreter = Interpreter(modelPath, Interpreter.Options().setNumThreads(1))
+ 
+             if (inputDims != null) {
+                 interpreter.resizeInput(0, inputDims)
+diff --git a/app/src/main/kotlin/org/stypox/dicio/settings/MainSettingsScreen.kt b/app/src/main/kotlin/org/stypox/dicio/settings/MainSettingsScreen.kt
+index 71b5ef4..1344564 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/settings/MainSettingsScreen.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/settings/MainSettingsScreen.kt
+@@ -83,6 +83,8 @@ private fun MainSettingsScreen(
+ 
+     LazyColumn(modifier) {
+         /* GENERAL SETTINGS */
++        item { org.stypox.dicio.home.HomeSettings() }
++        item { org.stypox.dicio.home.NetworkTools() }
+         item { SettingsCategoryTitle(stringResource(R.string.pref_general), topPadding = 4.dp) }
+         item {
+             languageSetting().Render(
+diff --git a/app/src/main/kotlin/org/stypox/dicio/settings/MainSettingsViewModel.kt b/app/src/main/kotlin/org/stypox/dicio/settings/MainSettingsViewModel.kt
+index b4c130a..4021564 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/settings/MainSettingsViewModel.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/settings/MainSettingsViewModel.kt
+@@ -45,7 +45,14 @@ class MainSettingsViewModel @Inject constructor(
+ 
+     fun addOwwUserWakeFile(uri: Uri) {
+         viewModelScope.launch {
+-            OpenWakeWordDevice.addUserWakeFile(getApplication(), uri)
++            try {
++                OpenWakeWordDevice.addUserWakeFile(getApplication(), uri)
++            } catch (e: kotlinx.coroutines.CancellationException) {
++                throw e
++            } catch (_: Exception) {
++                android.widget.Toast.makeText(getApplication(), "Import fehlgeschlagen. Benötigt wird ein lesbares OpenWakeWord-Modell (Float32, 1×16×96, bis 32 MiB).", android.widget.Toast.LENGTH_LONG).show()
++                return@launch
++            }
+             wakeDeviceWrapper?.reinitialize()
+         }
+     }
+diff --git a/app/src/main/kotlin/org/stypox/dicio/skills/calculator/CalculatorSkill.kt b/app/src/main/kotlin/org/stypox/dicio/skills/calculator/CalculatorSkill.kt
+index 69841ad..a156b7c 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/skills/calculator/CalculatorSkill.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/skills/calculator/CalculatorSkill.kt
+@@ -50,6 +50,7 @@ class CalculatorSkill(
+             return CalculatorOutput(null, "", "")
+         }
+ 
++        var root = false
+         var firstNumber: Number
+         var i: Int
+         if (textWithNumbers[0] is Number) {
+@@ -57,10 +58,10 @@ class CalculatorSkill(
+             i = 1
+         } else {
+             firstNumber = textWithNumbers[1] as Number
+-            if (getOperation(ctx, operatorRecognizerData, textWithNumbers[0] as String)
+-                == CalculatorOperators.Subtraction
+-            ) {
+-                firstNumber = firstNumber.multiply(-1)
++            when (getOperation(ctx, operatorRecognizerData, textWithNumbers[0] as String)) {
++                CalculatorOperators.Subtraction -> firstNumber = firstNumber.multiply(-1)
++                CalculatorOperators.SquareRoot -> root = true
++                else -> Unit
+             }
+             i = 2
+         }
+@@ -76,7 +77,10 @@ class CalculatorSkill(
+             firstNumber.integerValue().toDouble()
+ 
+         val expressionString = StringBuilder()
+-        expressionString.append("_").append(currentVariableNumber)
++        if (root) {
++            inputInterpretation.insert(0, "√(").append(")")
++            expressionString.append("sqrt(_0)")
++        } else expressionString.append("_0")
+         ++currentVariableNumber
+         while (i < textWithNumbers.size) {
+             val operation: CalculatorOperators
+@@ -115,10 +119,7 @@ class CalculatorSkill(
+                     expressionString.append("^")
+                 }
+                 CalculatorOperators.SquareRoot -> {
+-                    // TODO unimplemented, this way of building expressions doesn't allow for unary
+-                    //  operations
+-                    inputInterpretation.append(" + ")
+-                    expressionString.append("+")
++                    return CalculatorOutput(null, "", "")
+                 }
+             }
+ 
+@@ -133,11 +134,16 @@ class CalculatorSkill(
+         }
+         inputInterpretation.append(" =")
+ 
+-        val result = ExpressionBuilder(expressionString.toString())
++        val result = try {
++            ExpressionBuilder(expressionString.toString())
+             .variables(variables.keys)
+             .build()
+             .setVariables(variables)
+             .evaluate()
++        } catch (_: ArithmeticException) {
++            return CalculatorOutput(null, "", "")
++        }
++        if (!result.isFinite()) return CalculatorOutput(null, "", "")
+ 
+         return CalculatorOutput(
+             result = numberToString(decimalFormat, Number(result)),
+diff --git a/app/src/main/kotlin/org/stypox/dicio/skills/flashlight/FlashlightSkill.kt b/app/src/main/kotlin/org/stypox/dicio/skills/flashlight/FlashlightSkill.kt
+index 683aecf..2e995f2 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/skills/flashlight/FlashlightSkill.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/skills/flashlight/FlashlightSkill.kt
+@@ -18,10 +18,10 @@ class FlashlightSkill(
+ 
+     override suspend fun generateOutput(ctx: SkillContext, inputData: Flashlight): SkillOutput {
+         val cameraManager = ctx.android.getSystemService<CameraManager>()
+-        val cameraId = cameraManager?.cameraIdList?.firstOrNull()
+-            ?: return FlashlightOutput.Error(null)
+-
+         try {
++            val cameraId = cameraManager?.cameraIdList?.firstOrNull { id ->
++                cameraManager.getCameraCharacteristics(id)[android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE] == true
++            } ?: return FlashlightOutput.Error(null)
+             val turnedOn = when (inputData) {
+                 Flashlight.TurnOff -> false
+                 Flashlight.TurnOn -> true
+diff --git a/app/src/main/kotlin/org/stypox/dicio/skills/joke/JokeSkill.kt b/app/src/main/kotlin/org/stypox/dicio/skills/joke/JokeSkill.kt
+index b410cb8..a3966bc 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/skills/joke/JokeSkill.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/skills/joke/JokeSkill.kt
+@@ -15,6 +15,11 @@ class JokeSkill(
+     private val resolvedLocale: String,
+ ) : StandardRecognizerSkill<Joke>(correspondingSkillInfo, data) {
+     override suspend fun generateOutput(ctx: SkillContext, inputData: Joke): SkillOutput {
++        if (resolvedLocale == "de") return listOf(
++            JokeOutput.Success("Was macht ein Keks unter einem Baum?", "Krümel."),
++            JokeOutput.Success("Was ist orange und wandert durch die Berge?", "Eine Wanderine."),
++            JokeOutput.Success("Wie nennt man einen Bumerang, der nicht zurückkommt?", "Stock.")
++        ).random()
+         if (resolvedLocale == "en") {
+             val joke: JSONObject = ConnectionUtils.getPageJson(RANDOM_JOKE_URL_EN)
+             return JokeOutput.Success(
+diff --git a/app/src/main/kotlin/org/stypox/dicio/skills/media/MediaSkill.kt b/app/src/main/kotlin/org/stypox/dicio/skills/media/MediaSkill.kt
+index 20add71..321da67 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/skills/media/MediaSkill.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/skills/media/MediaSkill.kt
+@@ -24,8 +24,12 @@ class MediaSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizerData
+             is Media.Next -> KeyEvent.KEYCODE_MEDIA_NEXT
+         }
+ 
+-        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+-        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
++        try {
++            audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
++            audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
++        } catch (_: SecurityException) {
++            return MediaOutput(null)
++        }
+         return MediaOutput(performedAction = inputData)
+     }
+ 
+diff --git a/app/src/main/kotlin/org/stypox/dicio/skills/notify/NotifyHandler.kt b/app/src/main/kotlin/org/stypox/dicio/skills/notify/NotifyHandler.kt
+index f80c40e..ded6609 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/skills/notify/NotifyHandler.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/skills/notify/NotifyHandler.kt
+@@ -6,28 +6,32 @@ import android.util.Log
+ open class NotifyHandler: NotificationListenerService() {
+     companion object Companion {
+         private const val TAG: String = "NotifyHandler"
+-        var Instance: NotifyHandler? = null
++        @Volatile var Instance: NotifyHandler? = null
+     }
+ 
+-    override fun onCreate() {
+-        super.onCreate()
++    override fun onListenerConnected() {
++        super.onListenerConnected()
+         Instance = this
+     }
+ 
++    override fun onListenerDisconnected() {
++        if (Instance === this) Instance = null
++        super.onListenerDisconnected()
++    }
++
+     override fun onDestroy() {
+         super.onDestroy()
+-        Instance = null
++        if (Instance === this) Instance = null
+     }
+ 
+     fun getActiveNotificationsList(): List<Notification> {
+         // getActiveNotifications() can only be run in NotificationListenerService() class
+-        return getActiveNotifications().mapNotNull { notification ->
+-            val title = notification.notification.extras.getString("android.title")
+-            val message = notification.notification.extras.getString("android.text")
++        return getActiveNotifications().orEmpty().mapNotNull { notification ->
++            val title = notification.notification.extras.getCharSequence("android.title")?.toString()
++            val message = notification.notification.extras.getCharSequence("android.text")?.toString()
+             if (title.isNullOrBlank() && message.isNullOrBlank()) {
+                 return@mapNotNull null // skip empty notifications (like from android_system)
+             }
+-            Log.e(TAG, notification.notification.extras.toString())
+ 
+             val appName = try {
+                 val appInfo = packageManager.getApplicationInfo(notification.packageName, 0)
+diff --git a/app/src/main/kotlin/org/stypox/dicio/skills/notify/NotifySkill.kt b/app/src/main/kotlin/org/stypox/dicio/skills/notify/NotifySkill.kt
+index 7760da8..45af892 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/skills/notify/NotifySkill.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/skills/notify/NotifySkill.kt
+@@ -10,6 +10,14 @@ import org.stypox.dicio.sentences.Sentences.Notify
+ class NotifySkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizerData<Notify>) :
+     StandardRecognizerSkill<Notify>(correspondingSkillInfo, data) {
+     override suspend fun generateOutput(ctx: SkillContext, inputData: Notify): SkillOutput {
+-        return NotifyOutput(NotifyHandler.Instance?.getActiveNotificationsList())
++        val lock = ctx.android.getSystemService(android.content.Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
++        if (lock.isKeyguardLocked) return object : org.stypox.dicio.io.graphical.HeadlineSpeechSkillOutput {
++            override fun getSpeechOutput(ctx: SkillContext) = ctx.android.getString(org.stypox.dicio.R.string.notify_unlock)
++        }
++        return try {
++            NotifyOutput(NotifyHandler.Instance?.getActiveNotificationsList())
++        } catch (_: SecurityException) {
++            NotifyOutput(null)
++        }
+     }
+ }
+\ No newline at end of file
+diff --git a/app/src/main/kotlin/org/stypox/dicio/skills/timer/SetTimer.kt b/app/src/main/kotlin/org/stypox/dicio/skills/timer/SetTimer.kt
+index 938a5e4..1525a75 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/skills/timer/SetTimer.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/skills/timer/SetTimer.kt
+@@ -36,7 +36,7 @@ class SetTimer(
+                 if (prevLastTickSeconds != lastTickSeconds) {
+                     onSecondsTickCallback(lastTickSeconds)
+                 }
+-                if (newLastTickMillis < 0) {
++                if (newLastTickMillis <= 0 && prevLastTickMillis > 0) {
+                     onExpiredCallback(name)
+                 }
+             }
+@@ -56,7 +56,7 @@ class SetTimer(
+     }
+ 
+     companion object {
+-        private const val TIMER_TICK_MILLIS = 100L // milliseconds
++        private const val TIMER_TICK_MILLIS = 250L // milliseconds
+         private const val RINGTONE_DURATION_MILLIS = 30000L // 30 seconds of ringtone
+     }
+ }
+diff --git a/app/src/main/kotlin/org/stypox/dicio/skills/timer/TimerSkill.kt b/app/src/main/kotlin/org/stypox/dicio/skills/timer/TimerSkill.kt
+index c84f977..4fa0e2b 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/skills/timer/TimerSkill.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/skills/timer/TimerSkill.kt
+@@ -64,7 +64,7 @@ class TimerSkill(
+                 }
+             },
+             onSecondsTickCallback = { seconds ->
+-                if (seconds <= 5) {
++                if (seconds in 1L..5L) {
+                     ctx.speechOutputDevice.speak(
+                         ctx.parserFormatter!!
+                             .pronounceNumber(seconds.toDouble())
+@@ -74,9 +74,9 @@ class TimerSkill(
+             },
+             onExpiredCallback = { theName ->
+                 // initialize ringtone when the timer has expired (play will be called right after)
+-                ringtone = RingtoneManager.getActualDefaultRingtoneUri(
++                ringtone = (RingtoneManager.getActualDefaultRingtoneUri(
+                     ctx.android, RingtoneManager.TYPE_ALARM
+-                )
++                ) ?: RingtoneManager.getActualDefaultRingtoneUri(ctx.android, RingtoneManager.TYPE_NOTIFICATION))
+                     ?.let {
+                         RingtoneManager.getRingtone(ctx.android, it)
+                     }
+diff --git a/app/src/main/kotlin/org/stypox/dicio/util/PermissionUtils.kt b/app/src/main/kotlin/org/stypox/dicio/util/PermissionUtils.kt
+index 79617da..d0fed73 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/util/PermissionUtils.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/util/PermissionUtils.kt
+@@ -75,7 +75,9 @@ fun getNonGrantedSecurePermissions(
+ ): List<Permission> {
+     return permissions.filter {
+         Settings.Secure.getString(context.contentResolver, it.id)
+-            ?.contains(context.packageName) != true
++            ?.split(':')?.any { component ->
++                android.content.ComponentName.unflattenFromString(component)?.packageName == context.packageName
++            } != true
+     }
+ }
+ 
+diff --git a/app/src/main/res/values-de/strings.xml b/app/src/main/res/values-de/strings.xml
+index 8b773e1..823ce6a 100644
+--- a/app/src/main/res/values-de/strings.xml
++++ b/app/src/main/res/values-de/strings.xml
+@@ -273,4 +273,8 @@
+     <string name="about_privacy_title">Datenschutzregeln</string>
+     <string name="about_privacy_description">Dicio verbindet sich nur mit externen Diensten, wenn es für die genutzte Funktion nötig ist oder um Ki-Modelle während der ersten Einrichtung herunterzuladen. Sämtlich Sprachverarbeitung geschieht lokal auf dem Gerät und die meisten Funktionen können offline genutzt werden.</string>
+     <string name="pref_stt_silence_duration_title">Absolute Stille vor dem Sprechbeginn</string>
++    <string name="about_wiki_title">Dokumentation</string>
++    <string name="about_wiki_description">Im Dicio-Wiki findest du Anleitungen und Hilfe bei Problemen.</string>
++    <string name="about_wiki_link">https://dicio.stypox.org/</string>
++    <string name="notify_unlock">Entsperre dein Gerät, um Benachrichtigungen vorzulesen.</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index b5e8c88..7b9f082 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+-    <string name="app_name" translatable="false">Dicio</string>
++    <string name="app_name" translatable="false">Dicio Home Edition</string>
+     <string name="drawer_open">Open navigation drawer</string>
+     <string name="drawer_close">Close navigation drawer</string>
+     <string name="drawer_header_subtitle">May I help you?</string>
+@@ -281,4 +281,5 @@
+     <string name="about_privacy_title">Privacy policy</string>
+     <string name="about_privacy_description">Dicio connects to external services only when a skill is expected to do so, or to download machine learning models during setup. All speech processing is performed locally on-device, and most skills can be used offline.</string>
+     <string name="about_privacy_link" translatable="false">https://stypox.org/dicio-privacy-policy.html</string>
++    <string name="notify_unlock">Unlock your device to read notifications.</string>
+ </resources>
+diff --git a/app/src/main/res/xml/shortcuts.xml b/app/src/main/res/xml/shortcuts.xml
+index 9a9384c..354ad8a 100644
+--- a/app/src/main/res/xml/shortcuts.xml
++++ b/app/src/main/res/xml/shortcuts.xml
+@@ -7,7 +7,7 @@
+         android:shortcutLongLabel="@string/stt_popup">
+         <intent
+             android:action="android.intent.action.VIEW"
+-            android:targetPackage="org.stypox.dicio"
++            android:targetPackage="org.stypox.dicio.home"
+             android:targetClass="org.stypox.dicio.io.input.stt_popup.SttPopupActivity" />
+     </shortcut>
+ </shortcuts>
+diff --git a/app/src/main/resources/config/de/date_time.json b/app/src/main/resources/config/de/date_time.json
+new file mode 100644
+index 0000000..7b2c687
+--- /dev/null
++++ b/app/src/main/resources/config/de/date_time.json
+@@ -0,0 +1,112 @@
++{
++  "decade_format": {
++    "default": "{number}"
++  },
++  "hundreds_format": {
++    "default": "{number}"
++  },
++  "thousand_format": {
++    "default": "{number}"
++  },
++  "year_format": {
++    "default": "{number}",
++    "bc": "v. Chr."
++  },
++  "date_format": {
++    "date_full": "{weekday}, {day} {month} {formatted_year}",
++    "date_full_no_year": "{weekday}, {day} {month}",
++    "date_full_no_year_month": "{weekday}, {day}",
++    "today": "heute",
++    "tomorrow": "morgen",
++    "yesterday": "gestern"
++  },
++  "date_time_format": {
++    "date_time": "{formatted_date} um {formatted_time}"
++  },
++  "weekday": {
++    "0": "Montag",
++    "1": "Dienstag",
++    "2": "Mittwoch",
++    "3": "Donnerstag",
++    "4": "Freitag",
++    "5": "Samstag",
++    "6": "Sonntag"
++  },
++  "date": {
++    "1": "1.",
++    "2": "2.",
++    "3": "3.",
++    "4": "4.",
++    "5": "5.",
++    "6": "6.",
++    "7": "7.",
++    "8": "8.",
++    "9": "9.",
++    "10": "10.",
++    "11": "11.",
++    "12": "12.",
++    "13": "13.",
++    "14": "14.",
++    "15": "15.",
++    "16": "16.",
++    "17": "17.",
++    "18": "18.",
++    "19": "19.",
++    "20": "20.",
++    "21": "21.",
++    "22": "22.",
++    "23": "23.",
++    "24": "24.",
++    "25": "25.",
++    "26": "26.",
++    "27": "27.",
++    "28": "28.",
++    "29": "29.",
++    "30": "30.",
++    "31": "31."
++  },
++  "month": {
++    "1": "Januar",
++    "2": "Februar",
++    "3": "März",
++    "4": "April",
++    "5": "Mai",
++    "6": "Juni",
++    "7": "Juli",
++    "8": "August",
++    "9": "September",
++    "10": "Oktober",
++    "11": "November",
++    "12": "Dezember"
++  },
++  "number": {
++    "0": "0",
++    "1": "1",
++    "2": "2",
++    "3": "3",
++    "4": "4",
++    "5": "5",
++    "6": "6",
++    "7": "7",
++    "8": "8",
++    "9": "9",
++    "10": "10",
++    "11": "11",
++    "12": "12",
++    "13": "13",
++    "14": "14",
++    "15": "15",
++    "16": "16",
++    "17": "17",
++    "18": "18",
++    "19": "19",
++    "20": "20",
++    "30": "30",
++    "40": "40",
++    "50": "50",
++    "60": "60",
++    "70": "70",
++    "80": "80",
++    "90": "90"
++  }
++}
+\ No newline at end of file
+diff --git a/app/src/main/resources/config/de/day.word b/app/src/main/resources/config/de/day.word
+new file mode 100644
+index 0000000..7a7857e
+--- /dev/null
++++ b/app/src/main/resources/config/de/day.word
+@@ -0,0 +1 @@
++Tag
+\ No newline at end of file
+diff --git a/app/src/main/resources/config/de/days.word b/app/src/main/resources/config/de/days.word
+new file mode 100644
+index 0000000..3a39c69
+--- /dev/null
++++ b/app/src/main/resources/config/de/days.word
+@@ -0,0 +1 @@
++Tage
+\ No newline at end of file
+diff --git a/app/src/main/resources/config/de/hour.word b/app/src/main/resources/config/de/hour.word
+new file mode 100644
+index 0000000..5b93f2c
+--- /dev/null
++++ b/app/src/main/resources/config/de/hour.word
+@@ -0,0 +1 @@
++Stunde
+\ No newline at end of file
+diff --git a/app/src/main/resources/config/de/hours.word b/app/src/main/resources/config/de/hours.word
+new file mode 100644
+index 0000000..60f85e4
+--- /dev/null
++++ b/app/src/main/resources/config/de/hours.word
+@@ -0,0 +1 @@
++Stunden
+\ No newline at end of file
+diff --git a/app/src/main/resources/config/de/minute.word b/app/src/main/resources/config/de/minute.word
+new file mode 100644
+index 0000000..d40e4b1
+--- /dev/null
++++ b/app/src/main/resources/config/de/minute.word
+@@ -0,0 +1 @@
++Minute
+\ No newline at end of file
+diff --git a/app/src/main/resources/config/de/minutes.word b/app/src/main/resources/config/de/minutes.word
+new file mode 100644
+index 0000000..fb39564
+--- /dev/null
++++ b/app/src/main/resources/config/de/minutes.word
+@@ -0,0 +1 @@
++Minuten
+\ No newline at end of file
+diff --git a/app/src/main/resources/config/de/second.word b/app/src/main/resources/config/de/second.word
+new file mode 100644
+index 0000000..0cff8fa
+--- /dev/null
++++ b/app/src/main/resources/config/de/second.word
+@@ -0,0 +1 @@
++Sekunde
+\ No newline at end of file
+diff --git a/app/src/main/resources/config/de/seconds.word b/app/src/main/resources/config/de/seconds.word
+new file mode 100644
+index 0000000..591c73e
+--- /dev/null
++++ b/app/src/main/resources/config/de/seconds.word
+@@ -0,0 +1 @@
++Sekunden
+\ No newline at end of file
+diff --git a/app/src/main/sentences/de/calculator.yml b/app/src/main/sentences/de/calculator.yml
+index c1ca184..df86b0d 100644
+--- a/app/src/main/sentences/de/calculator.yml
++++ b/app/src/main/sentences/de/calculator.yml
+@@ -1,2 +1,3 @@
+ calculate:
++  - wie viel ist|ergibt .calculation.
+   - berechne|(was ist|ergibt) (die|das|der)? .calculation.
+diff --git a/app/src/main/sentences/de/calculator_operators.yml b/app/src/main/sentences/de/calculator_operators.yml
+index e3e6f67..bcfe2dd 100644
+--- a/app/src/main/sentences/de/calculator_operators.yml
++++ b/app/src/main/sentences/de/calculator_operators.yml
+@@ -5,7 +5,7 @@ subtraction:
+   - minus|subtrahiere|(ziehe von?)
+ 
+ multiplication:
+-  - mal|(prudukt von)|(multipliziere mit?)
++  - mal|(produkt von)|(multipliziere mit?)
+ 
+ division:
+   - dividiere|(quotient von?)|(geteilt durch?)|durch
+@@ -14,4 +14,4 @@ power:
+   - hoch
+ 
+ square_root:
+-  - die wurzel von?
++  - die? wurzel aus|von?
+diff --git a/app/src/main/sentences/de/flashlight.yml b/app/src/main/sentences/de/flashlight.yml
+new file mode 100644
+index 0000000..7d54d07
+--- /dev/null
++++ b/app/src/main/sentences/de/flashlight.yml
+@@ -0,0 +1,6 @@
++turn_on:
++  - schalt<e?>|mach<e?> die? taschenlampe an|ein
++  - taschenlampe an|ein|einschalten
++turn_off:
++  - schalt<e?>|mach<e?> die? taschenlampe aus
++  - taschenlampe aus|ausschalten
+diff --git a/app/src/main/sentences/de/joke.yml b/app/src/main/sentences/de/joke.yml
+new file mode 100644
+index 0000000..f9a2d24
+--- /dev/null
++++ b/app/src/main/sentences/de/joke.yml
+@@ -0,0 +1,4 @@
++command:
++  - erzähl<e?>|sag mir? noch? einen? lustigen? witz
++  - noch ein witz
++  - bring mich zum lachen
+diff --git a/app/src/main/sentences/de/media.yml b/app/src/main/sentences/de/media.yml
+index e4a43a4..efa82fc 100644
+--- a/app/src/main/sentences/de/media.yml
++++ b/app/src/main/sentences/de/media.yml
+@@ -1,17 +1,21 @@
+ play:
++  - musik weiter
+   - gib|geb<e?>|spiel<e?>|mach<e?>|start<e?> (das|den|die? audio|film|hör<buch|spiel>|lied|musik<stück?>|podcast|song|stream|stück|track|video) wieder? ab|an?
+   - das|den|die? audio|film|hör<buch|spiel>|lied|musik<stück?>|podcast|song|stream|stück|track|video abspielen|fortsetzen
+ 
+ pause:
++  - musik pause
+   - pausier<e|en?>|halt<e|en?>|stopp<e|en?> (das|den|die? audio|film|hör<buch|spiel>|lied|musik<stück?>|podcast|song|stream|stück|track|video) an?
+   - mach<e?>? das|den|die? audio|film|hör<buch|spiel>|lied|musik<stück?>|podcast|song|stream|stück|track|video auf pause
+   - das|den|die? audio|film|hör<buch|spiel>|lied|musik<stück?>|podcast|song|stream|stück|track|video anhalten|pausieren|stoppen
+ 
+ previous:
+-  - speil<e?>? das|den|die? letzte<n?> audio|film|hör<buch|spiel>|lied|musik<stück?>|podcast|song|stream|stück|track|video? (in der <warte?>schlange)?
++  - vorheriger titel
++  - spiel<e?>? das|den|die? letzte<n?> audio|film|hör<buch|spiel>|lied|musik<stück?>|podcast|song|stream|stück|track|video? (in der <warte?>schlange)?
+   - geh<e?>? zurück|zurueck (zum|zur letzten|vorherigen audio|film|hör<buch|spiel>|lied|musik<stück?>|podcast|song|stream|stück|track|video)
+   - wiederhol<e?> das|den|die? letzte<n?> audio|film|hör<buch|spiel>|lied|musik<stück?>|podcast|song|stream|stück|track|video
+ 
+ next:
++  - nächster titel
+   - skip<e?>|überspring<e?>|ueberspring<e?> das|den|die|ein<e|en?>? audio|film|hör<buch|spiel>|lied|musik<stück?>|podcast|song|stream|stück|track|video
+   - spiel<e?>|spring<e?>|geh<e?>? das|den|die|zu<m|r>? nächste<s|n?>|folgende<s|n?> audio|film|hör<buch|spiel>|lied|musik<stück?>|podcast|song|stream|stück|track|video? (in der <warte?>schlange)?
+\ No newline at end of file
+diff --git a/app/src/main/sentences/de/notify.yml b/app/src/main/sentences/de/notify.yml
+new file mode 100644
+index 0000000..f47d91c
+--- /dev/null
++++ b/app/src/main/sentences/de/notify.yml
+@@ -0,0 +1,4 @@
++notifications:
++  - lies|lese mir? die|meine? neuen? benachrichtigungen vor
++  - wie lautet|lauten meine benachrichtigung<en?>
++  - welche benachrichtigungen habe ich
+diff --git a/app/src/main/sentences/de/timer.yml b/app/src/main/sentences/de/timer.yml
+index 3f16edb..670d8c2 100644
+--- a/app/src/main/sentences/de/timer.yml
++++ b/app/src/main/sentences/de/timer.yml
+@@ -1,10 +1,13 @@
+ set:
++  - timer für|auf .duration.
+   - timer|(ping mich in) .duration.
+   - stell<e?>|start<e?> einen timer (mit namen .name.)? für|auf .duration. (mit dem namen .name.)|(genannt .name.)? ein?
+ 
+ cancel:
++  - timer abbrechen|löschen
+   - stop<p|pe?>|halt<e?> den|die? timer .name.? (mit dem? namen .name.)|(genannt .name.)? an?
+ 
+ query:
++  - wie viel zeit bleibt noch auf dem timer
+   - wie lange läuft der timer .name.|(mit dem? namen .name.)|(genannt .name.)? noch
+   - wann läuft der timer .name.|(mit dem? namen .name.)|(genannt .name.)? ab
+diff --git a/app/src/test/kotlin/org/stypox/dicio/home/HomeEditionTest.kt b/app/src/test/kotlin/org/stypox/dicio/home/HomeEditionTest.kt
+new file mode 100644
+index 0000000..f8006a1
+--- /dev/null
++++ b/app/src/test/kotlin/org/stypox/dicio/home/HomeEditionTest.kt
+@@ -0,0 +1,72 @@
++package org.stypox.dicio.home
++
++import io.kotest.core.spec.style.StringSpec
++import io.kotest.matchers.shouldBe
++import io.kotest.assertions.throwables.shouldThrow
++import org.dicio.skill.standard.StandardRecognizerData
++import org.dicio.skill.standard.util.MatchHelper
++import org.stypox.dicio.sentences.Sentences
++
++class HomeEditionTest : StringSpec({
++    "Routinen normalisieren die Eingabe und bewahren die Reihenfolge" {
++        routines("Guten   Morgen! = pause | sage Hallo Welt | start")["guten morgen"] shouldBe
++            listOf("pause", "sage Hallo Welt", "start")
++    }
++    "Keine doppelten Befehle, leeren Schritte oder frei ausführbaren Aktionen" {
++        for (invalid in listOf("a=start\nA=pause", "a=pause|", "a=http://example.org", " =start", "a=sage")) {
++            shouldThrow<IllegalArgumentException> { routines(invalid) }
++        }
++    }
++
++    "Deutsche Zahlen und Zeitspannen" {
++        val parser = germanNumbers()
++        parser.extractNumber("fünfundzwanzig").parseFirstIfInteger() shouldBe 25L
++        parser.extractNumber("zwei komma fünf").parseFirst()?.decimalValue() shouldBe 2.5
++        parser.extractDuration("eine stunde und fünf minuten").parseFirst()?.toJavaDuration()?.seconds shouldBe 3900L
++        parser.extractDuration("null minuten").parseFirst() shouldBe null
++    }
++
++    fun checkSentence(data: StandardRecognizerData<*>?, text: String, expected: String) {
++        val (score, intent) = requireNotNull(data).score(MatchHelper(germanNumbers(), text), text)
++        (score.scoreIn01Range() > 0.8) shouldBe true
++        intent!!::class.simpleName shouldBe expected
++    }
++
++    "Rechenergebnisse aus erkannten Sätzen" {
++        val ctx = object : org.dicio.skill.context.SkillContext {
++            override val android: android.content.Context get() = error("Kein Android-Zugriff erwartet")
++            override val locale = java.util.Locale.GERMAN
++            override val sentencesLanguage = "de"
++            override val parserFormatter = germanNumbers()
++            override val speechOutputDevice: org.dicio.skill.context.SpeechOutputDevice get() = error("Kein Lautsprecher")
++            override val previousOutput = null
++            override val standardMatchHelper = null
++        }
++        val data = Sentences.Calculator["de"]!!
++        val skill = org.stypox.dicio.skills.calculator.CalculatorSkill(
++            org.stypox.dicio.skills.calculator.CalculatorInfo, data, Sentences.CalculatorOperators["de"]!!
++        )
++        for ((text, expected) in mapOf("wie viel ist zwei plus drei" to "5",
++            "berechne fünf mal vier" to "20", "berechne die wurzel aus neun" to "3")) {
++            val command = data.score(MatchHelper(ctx.parserFormatter, text), text).second
++            skill.generateOutput(ctx, command).getSpeechOutput(ctx) shouldBe expected
++        }
++    }
++    "Timer erkennt die Dauer im Satz" {
++        val text = "stelle einen timer für fünf minuten"
++        val command = Sentences.Timer["de"]!!.score(MatchHelper(germanNumbers(), text), text).second
++        (command as Sentences.Timer.Set).duration?.toJavaDuration()?.seconds shouldBe 300L
++    }
++    "Deutscher Taschenrechner" { checkSentence(Sentences.Calculator["de"], "wie viel ist zwei plus drei", "Calculate") }
++    "Deutscher Timer" { checkSentence(Sentences.Timer["de"], "timer abbrechen", "Cancel") }
++    "Deutscher Witz" { checkSentence(Sentences.Joke["de"], "erzähl mir einen witz", "Command") }
++    "Deutsche Benachrichtigungen" { checkSentence(Sentences.Notify["de"], "lies meine benachrichtigungen vor", "Notifications") }
++    "Deutsche Taschenlampe" {
++        checkSentence(Sentences.Flashlight["de"], "schalte die taschenlampe ein", "TurnOn")
++        checkSentence(Sentences.Flashlight["de"], "taschenlampe aus", "TurnOff")
++    }
++    "Deutsche Mediensteuerung" {
++        checkSentence(Sentences.Media["de"], "nächster titel", "Next")
++        checkSentence(Sentences.Media["de"], "vorheriger titel", "Previous")
++    }
++})
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+index 6017771..6639089 100644
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -34,6 +34,10 @@ plugins {
+ dependencyResolutionManagement {
+     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+     repositories {
++        if (providers.gradleProperty("googleHome").orNull == "true") {
++            mavenLocal { content { includeModule("com.google.android.gms", "play-services-home")
++                includeModule("com.google.android.gms", "play-services-home-types") } }
++        }
+         google()
+         mavenCentral()
+     }
