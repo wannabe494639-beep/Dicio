@@ -81,7 +81,7 @@ index 0000000..769e355
 +
 +Versionscode 20. Neue SHA-256-Prüfung der drei Standarddateien von OpenWakeWord beim Initialisieren und vor dem Ersetzen. Fehlende oder beschädigte Dateien lösen einen neuen Downloadbedarf aus. HTTP-Fehlerseiten werden verworfen. Die bisherige Datei wird erst nach abgeschlossener Prüfung ersetzt. Eine eigene userwake.tflite bleibt erhalten. Bei einem Ladefehler mit diesem Dateinamen weist die App auf die Möglichkeit zum Entfernen hin. WakeDownloadTest prüft den Fall einer gespeicherten URL mit fehlender, intakter oder beschädigter Datei. Die drei Originalmodelle wurden zusätzlich mit LiteRT 2.4.1 unter Linux mit Nulleingaben ausgeführt. Kein Test der akustischen Erkennung oder des Downloads auf Android.
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index f7ffad9..ab25994 100644
+index f7ffad9..116cb4c 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
 @@ -1,4 +1,3 @@
@@ -108,8 +108,8 @@ index f7ffad9..ab25994 100644
          targetSdk = libs.versions.targetSdk.get().toInt()
 -        versionCode = 19
 -        versionName = "4.2"
-+        versionCode = 20
-+        versionName = "4.2.1"
++        versionCode = 21
++        versionName = "4.2.2"
          testInstrumentationRunner = "org.stypox.dicio.CustomTestRunner"
  
          vectorDrawables.useSupportLibrary = true
@@ -480,10 +480,10 @@ index 0000000..e4b3b7e
 +}
 diff --git a/app/src/main/kotlin/org/stypox/dicio/home/HomeSettings.kt b/app/src/main/kotlin/org/stypox/dicio/home/HomeSettings.kt
 new file mode 100644
-index 0000000..cdfaecb
+index 0000000..ea6875f
 --- /dev/null
 +++ b/app/src/main/kotlin/org/stypox/dicio/home/HomeSettings.kt
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,125 @@
 +package org.stypox.dicio.home
 +
 +import android.app.KeyguardManager
@@ -508,6 +508,7 @@ index 0000000..cdfaecb
 +    val context = LocalContext.current
 +    val prefs = remember { context.homePrefs() }
 +    var open by remember { mutableStateOf(false) }
++    var googleInfo by remember { mutableStateOf(false) }
 +    TextButton(onClick = { open = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
 +        Text("Home Edition · Stimme und Routinen")
 +    }
@@ -516,8 +517,18 @@ index 0000000..cdfaecb
 +            context.startActivity(android.content.Intent().setClassName(context, "org.stypox.dicio.home.GoogleHomeActivity"))
 +        }, modifier = Modifier.padding(horizontal = 12.dp)) { Text("Google Home") }
 +    }
++    else {
++        TextButton(onClick = { googleInfo = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
++            Text("Google Home · Einrichtung")
++        }
++    }
++    if (googleInfo) AlertDialog(onDismissRequest = { googleInfo = false },
++        title = { Text("Google Home") },
++        text = { Text("Google Home ist in dieser APK noch nicht verfügbar. Die offizielle Integration benötigt das Google Home SDK, eine Google-Anmeldung, Freigaben für die Geräte und einen gesonderten Build. Die lokale Gerätesteuerung findest du unter ‚Lokales Gerät‘. Die Mediensteuerung bedient Musik und Videos auf diesem Handy.") },
++        confirmButton = { TextButton(onClick = { googleInfo = false }) { Text("Verstanden") } })
 +    if (!open) return
 +    var boot by remember { mutableStateOf(prefs.getBoolean("boot", false)) }
++    var assistantName by remember { mutableStateOf(prefs.getString("assistant_name", "Dicio").orEmpty()) }
 +    var source by remember { mutableStateOf(prefs.getString("commands", "").orEmpty()) }
 +    var error by remember { mutableStateOf("") }
 +    val levels = remember { mutableStateMapOf<String, Float>() }
@@ -539,6 +550,9 @@ index 0000000..cdfaecb
 +        title = { Text("Home Edition") },
 +        text = {
 +            Column(Modifier.verticalScroll(rememberScrollState())) {
++                OutlinedTextField(assistantName, { assistantName = it.take(30) },
++                    label = { Text("Angezeigter Assistentenname") }, singleLine = true)
++                Text("Beispiel Jarvis. Der Name ändert die Anzeige. Für die Aktivierung durch ‚Jarvis‘ brauchst du zusätzlich ein passendes OpenWakeWord-TFLite-Modell unter ‚Benutzerdefiniertes Weckwort importieren‘.")
 +                Text("Aktivierungswort nach Neustart starten (ab Android 11 per Hinweis)")
 +                Switch(checked = boot, onCheckedChange = { boot = it })
 +                for ((key, label) in listOf("volume" to "Lautstärke", "rate" to "Tempo", "pitch" to "Tonhöhe")) {
@@ -561,7 +575,8 @@ index 0000000..cdfaecb
 +        confirmButton = { TextButton(onClick = {
 +            try {
 +                routines(source)
-+                val edit = prefs.edit().putBoolean("boot", boot).putString("commands", source).putString("voice", voice)
++                require(assistantName.isNotBlank()) { "Bitte einen Namen eingeben." }
++                val edit = prefs.edit().putBoolean("boot", boot).putString("commands", source).putString("voice", voice).putString("assistant_name", assistantName.trim())
 +                levels.forEach { (key, value) -> edit.putFloat(key, value) }
 +                edit.apply()
 +                open = false
@@ -1154,6 +1169,20 @@ index c84f977..4fa0e2b 100644
                      ?.let {
                          RingtoneManager.getRingtone(ctx.android, it)
                      }
+diff --git a/app/src/main/kotlin/org/stypox/dicio/ui/home/HomeScreen.kt b/app/src/main/kotlin/org/stypox/dicio/ui/home/HomeScreen.kt
+index cde132e..07477c0 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/ui/home/HomeScreen.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/ui/home/HomeScreen.kt
+@@ -141,7 +141,8 @@ fun HomeScreen(
+                 onSearch = onManualUserInput,
+                 hint = stringResource(R.string.text_input_hint),
+                 title = {
+-                    Text(text = stringResource(R.string.app_name))
++                    Text(text = skillContext.android.getSharedPreferences("home", android.content.Context.MODE_PRIVATE)
++                        .getString("assistant_name", null).orEmpty().ifBlank { stringResource(R.string.app_name) })
+                 },
+                 searchIcon = {
+                     Icon(
 diff --git a/app/src/main/kotlin/org/stypox/dicio/ui/home/WakeWordWidget.kt b/app/src/main/kotlin/org/stypox/dicio/ui/home/WakeWordWidget.kt
 index cf3bdc7..8037eaa 100644
 --- a/app/src/main/kotlin/org/stypox/dicio/ui/home/WakeWordWidget.kt
