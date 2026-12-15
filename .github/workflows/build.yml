@@ -25,7 +25,7 @@ jobs:
           java-version: '21'
       - name: Install Android SDK
         run: |
-          yes | sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "platform-tools"
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "platform-tools"
       - name: Apply Home Edition changes
         run: git -C app apply ../delivery/Home-Edition.patch
       - name: Build and test
