@@ -1,18 +1,18 @@
 diff --git a/HOME_EDITION.md b/HOME_EDITION.md
 new file mode 100644
-index 0000000..ca753ee
+index 0000000..769e355
 --- /dev/null
 +++ b/HOME_EDITION.md
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,76 @@
 +# Dicio Home Edition
 +
-+Inoffizieller Fork von [Dicio 4.2](https://github.com/DicioTeam/dicio-android/tree/v4.2) auf Commit `fe675ede2bc06fbe9d226c775e7d020760215a90`. Der ursprüngliche Quellcode, die Hinweise der Autoren und die GPL-3.0-Lizenz in LICENSE bleiben erhalten. Änderungen der Home Edition sind im beigefügten Patch nachvollziehbar. Kein offizielles Produkt von Dicio, Xiaomi oder Google.
++Inoffizieller Fork von [Dicio 4.2](https://github.com/DicioTeam/dicio-android/tree/v4.2) auf Commit `fe675ede2bc06fbe9d226c775e7d020760215a90`. Der ursprüngliche Quellcode, die Hinweise der Autoren und die GPL-3.0-Lizenz in LICENSE bleiben erhalten. Änderungen der Home Edition sind im Vergleich mit dem angegebenen Commit nachvollziehbar. Kein offizielles Produkt von Dicio, Xiaomi oder Google.
 +
 +## Lokale Installation
 +
 +Die Debug-App hat die feste ID `org.stypox.dicio.home`. Sie nutzt ein eigenes Datenverzeichnis und eine angepasste Startbildschirm-Verknüpfung. Die Original-App kann installiert bleiben. Eine Debug-Signatur ist für Tests gedacht. Bei einem eigenen Build mit anderem Schlüssel erfordert Android vor einem Wechsel die Deinstallation der Home Edition einschließlich ihrer Daten. Den Debug-Schlüssel nicht für Veröffentlichungen verwenden.
 +
-+1. APK auf das Redmi kopieren und öffnen oder per USB mit `adb install -r Dicio-Home-4.2-debug.apk` installieren. Die Freigabe zur Installation aus dieser Quelle anschließend wieder ausschalten.
++1. APK auf das Redmi kopieren und öffnen oder per USB mit `adb install -r Dicio-Home-4.2.1.apk` installieren. Die Freigabe zur Installation aus dieser Quelle anschließend wieder ausschalten.
 +2. Deutsch wählen und zunächst über die Texteingabe testen. Für Offline-Sprache Vosk auswählen, das deutsche Modell vollständig laden und den Mikrofonzugriff erlauben. In Android eine deutsche Offline-Stimme installieren. Die Android-Systemstimme kann je nach Anbieter online arbeiten.
 +3. In Dicio OpenWakeWord aktivieren und die Basisdateien laden. Für ein eigenes Wort ein vertrauenswürdiges, bereits trainiertes TFLite-Modell importieren. Erforderlich sind Float32, Eingang [1,16,96], Ausgang [1,1], höchstens 32 MiB. Der Import prüft die Tensoren und ersetzt die Datei erst danach. Das ist keine Prüfung der Erkennungsqualität. Training aus Text oder Sprachproben ist nicht integriert.
 +4. Zum dauerhaften Hören den Mikrofon-Vordergrunddienst starten und die Benachrichtigung zulassen. Unter Einstellungen → Home Edition den Start nach Neustart gesondert aktivieren. Vor Android 11 versucht Dicio bei aktiviertem und eingerichtetem Wake Word den direkten Start. Ab Android 11 auf die Startbenachrichtigung tippen. Ohne Zustimmung bleibt der Neustart aus.
@@ -73,11 +73,15 @@ index 0000000..ca753ee
 +
 +## Verifizierter Stand der Auslieferung
 +
-+Die lokale Debug-Variante wurde mit JDK 21, zusätzlichem JDK 17 und Android SDK 36 erfolgreich gebaut. Gradle meldete für `:app:assembleDebug :app:testDebugUnitTest` Erfolg. Alle 32 Tests des App-Moduls bestanden, davon elf neue Tests in HomeEditionTest. Keine übersprungenen Tests. Die elf neuen Tests erfassen beide Routinenfälle, Zahlen und Dauer, drei Rechenergebnisse, eine Timerdauer und die deutsche Befehlserkennung der sechs Fähigkeiten. Der separate Bericht enthält die Einzelfälle. Keine Instrumentierungstests, kein Installationsversuch auf Android, kein Live-Test der Netzwerkdialoge oder von Google Home.
++Die lokale Debug-Variante wurde mit JDK 21, zusätzlichem JDK 17 und Android SDK 36 erfolgreich gebaut. Gradle meldete für `:app:assembleDebug :app:testDebugUnitTest` Erfolg. Alle 33 Tests des App-Moduls bestanden, davon zwölf neue Tests in HomeEditionTest. Keine übersprungenen Tests. Die elf neuen Tests erfassen beide Routinenfälle, Zahlen und Dauer, drei Rechenergebnisse, eine Timerdauer und die deutsche Befehlserkennung der sechs Fähigkeiten. Der separate Bericht enthält die Einzelfälle. Keine Instrumentierungstests, kein Installationsversuch auf Android, kein Live-Test der Netzwerkdialoge oder von Google Home.
 +
-+Die APK wurde mit apksigner (v1 und v2), zipalign (4 Byte) und aapt geprüft. Bestätigt wurden Dicio Home Edition, Version 4.2-home-debug, Paket org.stypox.dicio.home, minSdk 21, targetSdk 36 und die ARM64-Version von Vosk. SHA-1 des Debug-Zertifikats dieser APK ist `43:BC:3A:EF:8F:C3:2F:55:DD:18:8F:D5:61:83:07:83:B7:12:A3:F5`. Eigene Builds nutzen ihren eigenen Schlüssel. Prüfsummen der Dateien siehe SHA256SUMS.txt.
++Die APK wurde mit apksigner (v1 und v2), zipalign (4 Byte) und aapt geprüft. Bestätigt wurden Dicio Home Edition, Version 4.2.1-home-debug, Paket org.stypox.dicio.home, minSdk 21, targetSdk 36 und die ARM64-Version von Vosk. SHA-1 des Debug-Zertifikats dieser APK ist `43:BC:3A:EF:8F:C3:2F:55:DD:18:8F:D5:61:83:07:83:B7:12:A3:F5`. Eigene Builds nutzen ihren eigenen Schlüssel. Prüfsummen der Dateien siehe SHA256-421.txt.
++
++## Home Edition 4.2.1
++
++Versionscode 20. Neue SHA-256-Prüfung der drei Standarddateien von OpenWakeWord beim Initialisieren und vor dem Ersetzen. Fehlende oder beschädigte Dateien lösen einen neuen Downloadbedarf aus. HTTP-Fehlerseiten werden verworfen. Die bisherige Datei wird erst nach abgeschlossener Prüfung ersetzt. Eine eigene userwake.tflite bleibt erhalten. Bei einem Ladefehler mit diesem Dateinamen weist die App auf die Möglichkeit zum Entfernen hin. WakeDownloadTest prüft den Fall einer gespeicherten URL mit fehlender, intakter oder beschädigter Datei. Die drei Originalmodelle wurden zusätzlich mit LiteRT 2.4.1 unter Linux mit Nulleingaben ausgeführt. Kein Test der akustischen Erkennung oder des Downloads auf Android.
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index f7ffad9..49ebf85 100644
+index f7ffad9..ab25994 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
 @@ -1,4 +1,3 @@
@@ -85,7 +89,7 @@ index f7ffad9..49ebf85 100644
  import org.jetbrains.kotlin.gradle.dsl.JvmTarget
  import org.stypox.dicio.unicodeCldrPlugin.UnicodeCldrLanguagesTask
  
-@@ -25,13 +24,16 @@ plugins {
+@@ -25,16 +24,19 @@ plugins {
      alias(libs.plugins.dicio.unicode.cldr.plugin)
  }
  
@@ -102,8 +106,13 @@ index f7ffad9..49ebf85 100644
 +        buildConfigField("boolean", "GOOGLE_HOME", googleHomeEnabled.toString())
 +        minSdk = if (googleHomeEnabled) 29 else libs.versions.minSdk.get().toInt()
          targetSdk = libs.versions.targetSdk.get().toInt()
-         versionCode = 19
-         versionName = "4.2"
+-        versionCode = 19
+-        versionName = "4.2"
++        versionCode = 20
++        versionName = "4.2.1"
+         testInstrumentationRunner = "org.stypox.dicio.CustomTestRunner"
+ 
+         vectorDrawables.useSupportLibrary = true
 @@ -44,18 +46,15 @@ android {
          }
      }
@@ -791,10 +800,26 @@ index c4f3e56..e31f1f4 100644
  
          if (ContextCompat.checkSelfPermission(context, RECORD_AUDIO) !=
 diff --git a/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OpenWakeWordDevice.kt b/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OpenWakeWordDevice.kt
-index 9027a73..e22b008 100644
+index 9027a73..da71cbd 100644
 --- a/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OpenWakeWordDevice.kt
 +++ b/app/src/main/kotlin/org/stypox/dicio/io/wake/oww/OpenWakeWordDevice.kt
-@@ -137,22 +137,40 @@ class OpenWakeWordDevice(
+@@ -29,9 +29,12 @@ class OpenWakeWordDevice(
+ 
+     private val cacheDir: File = appContext.cacheDir
+     private val owwFolder = File(appContext.filesDir, "openWakeWord")
+-    private val melFile = FileToDownload(MEL_URL, File(owwFolder, "melspectrogram.tflite"))
+-    private val embFile = FileToDownload(EMB_URL, File(owwFolder, "embedding.tflite"))
+-    private val wakeFile = FileToDownload(WAKE_URL, File(owwFolder, "wake.tflite"))
++    private val melFile = FileToDownload(MEL_URL, File(owwFolder, "melspectrogram.tflite"),
++        sha256 = "96fa0adccb6e8cf95cb14465409a1a2898ee4a96a85bb9ed3c7eb0e68bf163e8")
++    private val embFile = FileToDownload(EMB_URL, File(owwFolder, "embedding.tflite"),
++        sha256 = "c0aea21eb84a4ce90a08c870da41b7a7173b45269e6a3207c71d67c40f3a59d8")
++    private val wakeFile = FileToDownload(WAKE_URL, File(owwFolder, "wake.tflite"),
++        sha256 = "dd9edfcd8e3c876fcf9ff375d9dbe0f6bae5063ec90c03f4176ff3cf523b26c3")
+     private val userWakeFile = userWakeFile(appContext)
+     private val userWakeFileExists = userWakeFile.exists()
+     private val allModelFiles =
+@@ -137,22 +140,40 @@ class OpenWakeWordDevice(
              // Use a partial file to ensure atomicity
              val userWakeFile = userWakeFile(context)
              withContext(Dispatchers.IO) {
@@ -1129,6 +1154,101 @@ index c84f977..4fa0e2b 100644
                      ?.let {
                          RingtoneManager.getRingtone(ctx.android, it)
                      }
+diff --git a/app/src/main/kotlin/org/stypox/dicio/ui/home/WakeWordWidget.kt b/app/src/main/kotlin/org/stypox/dicio/ui/home/WakeWordWidget.kt
+index cf3bdc7..8037eaa 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/ui/home/WakeWordWidget.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/ui/home/WakeWordWidget.kt
+@@ -108,7 +108,11 @@ fun WakeWordWidgetImpl(
+                     stringResource(R.string.wake_word_error_downloading)
+                 }
+             } else if (wakeState is WakeState.ErrorLoading) {
+-                stringResource(R.string.wake_word_error_loading)
++                if (wakeState.throwable.message?.contains("userwake.tflite") == true) {
++                    "Eigenes Modell nicht lesbar. Öffne die Einstellungen und wähle „Benutzerdefiniertes Weckwort löschen“. Lade anschließend „Hey Dicio“."
++                } else {
++                    stringResource(R.string.wake_word_error_loading)
++                }
+             } else {
+                 stringResource(R.string.wake_word_setup_description)
+             },
+diff --git a/app/src/main/kotlin/org/stypox/dicio/util/BinaryFileDownloader.kt b/app/src/main/kotlin/org/stypox/dicio/util/BinaryFileDownloader.kt
+index 14f1d3b..1c6a39b 100644
+--- a/app/src/main/kotlin/org/stypox/dicio/util/BinaryFileDownloader.kt
++++ b/app/src/main/kotlin/org/stypox/dicio/util/BinaryFileDownloader.kt
+@@ -40,11 +40,27 @@ private const val LAST_DOWNLOAD_URL_CHECK = ".url.txt"
+ data class FileToDownload(
+     val url: String,
+     val file: File,
+-    val lastDownloadedUrlFile: File = File(file.parentFile, file.name + LAST_DOWNLOAD_URL_CHECK)
++    val lastDownloadedUrlFile: File = File(file.parentFile, file.name + LAST_DOWNLOAD_URL_CHECK),
++    val sha256: String? = null,
+ ) {
++    fun validContent(candidate: File = file): Boolean {
++        val expected = sha256 ?: return true
++        if (!candidate.isFile) return false
++        val digest = java.security.MessageDigest.getInstance("SHA-256")
++        candidate.inputStream().use { input ->
++            val buffer = ByteArray(32768)
++            while (true) {
++                val count = input.read(buffer)
++                if (count < 0) break
++                digest.update(buffer, 0, count)
++            }
++        }
++        return digest.digest().joinToString("") { "%02x".format(it) } == expected
++    }
++
+     fun needsToBeDownloaded(): Boolean {
+         return try {
+-            lastDownloadedUrlFile.readText() != url
++            lastDownloadedUrlFile.readText() != url || !validContent()
+         } catch (e: IOException) {
+             // lastDownloadedUrlFile file does not exist
+             true
+@@ -68,6 +84,7 @@ suspend fun downloadBinaryFilesWithPartial(
+         downloadBinaryFileWithPartial(
+             response = httpClient.getResponse(f.url),
+             file = f.file,
++            verify = f::validContent,
+             cacheDir = cacheDir,
+         ) { currentBytes, totalBytes ->
+             progressCallback(Progress(i, filesNeedingDownload.size, currentBytes, totalBytes))
+@@ -103,6 +120,7 @@ fun deletePartialFiles(cacheDir: File) {
+ suspend fun downloadBinaryFileWithPartial(
+     response: Response,
+     file: File,
++    verify: (File) -> Boolean,
+     cacheDir: File,
+     progressCallback: (currentBytes: Long, totalBytes: Long) -> Unit,
+ ) {
+@@ -111,18 +129,15 @@ suspend fun downloadBinaryFileWithPartial(
+     val partialFile = withContext(Dispatchers.IO) {
+         File.createTempFile(file.name, DOT_PART_SUFFIX, cacheDir)
+     }
+-    partialFile.outputStream().use {
+-        downloadBinaryFile(response, it, progressCallback)
+-    }
+-
+-    // delete the previous file, if any
+-    withContext(Dispatchers.IO) {
+-        file.delete()
+-    }
+-
+-    // the file has been fully downloaded, so we can rename it
+-    if (withContext(Dispatchers.IO) { !partialFile.renameTo(file) }) {
+-        throw IOException("Cannot rename partial file $partialFile to actual file $file")
++    try {
++        response.use {
++            if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
++            partialFile.outputStream().use { out -> downloadBinaryFile(response, out, progressCallback) }
++        }
++        if (!verify(partialFile)) throw IOException("SHA-256: ${file.name}")
++        android.system.Os.rename(partialFile.path, file.path)
++    } finally {
++        partialFile.delete()
+     }
+ }
+ 
 diff --git a/app/src/main/kotlin/org/stypox/dicio/util/PermissionUtils.kt b/app/src/main/kotlin/org/stypox/dicio/util/PermissionUtils.kt
 index 79617da..d0fed73 100644
 --- a/app/src/main/kotlin/org/stypox/dicio/util/PermissionUtils.kt
@@ -1145,9 +1265,21 @@ index 79617da..d0fed73 100644
  }
  
 diff --git a/app/src/main/res/values-de/strings.xml b/app/src/main/res/values-de/strings.xml
-index 8b773e1..823ce6a 100644
+index 8b773e1..b439045 100644
 --- a/app/src/main/res/values-de/strings.xml
 +++ b/app/src/main/res/values-de/strings.xml
+@@ -173,9 +173,9 @@
+     <string name="wake_service_foreground_notification">Höre auf das Aktivierungswort \"Hey Dicio\"</string>
+     <string name="wake_service_triggered_notification_summary">In Android 10+ kann Dicio ohne eine Benachrichtigung anzuzeigen nicht starten, wenn ein Aktivierungswort erkannt wird.</string>
+     <string name="wake_word_setup_title">Aktivierungswort einrichten</string>
+-    <string name="wake_word_error_downloading">Beim Herunterladen ist ein unerwarteter Fehler aufgetreten</string>
++    <string name="wake_word_error_downloading">Download oder Dateiprüfung fehlgeschlagen. Prüfe die Internetverbindung und versuche es erneut.</string>
+     <string name="wake_word_error_downloading_network">Dicio konnte keine Verbindung zum Internet herstellen. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+-    <string name="wake_word_error_loading">Beim Laden ist rein unerwarteter Fehler aufgetreten</string>
++    <string name="wake_word_error_loading">Das Weckwort konnte nicht geladen werden. Prüfe ein eigenes Modell in den Einstellungen oder tippe auf „Melden“ für die Fehlerdetails.</string>
+     <string name="disable">Deaktivieren</string>
+     <string name="pref_wake_method">Erkennungsmethode für Aktivierungswort</string>
+     <string name="pref_wake_method_summary">Wählen Sie den Dienst aus, der im Hintergrund auf das Aktivierungswort \'Hey Dicio\' hören soll</string>
 @@ -273,4 +273,8 @@
      <string name="about_privacy_title">Datenschutzregeln</string>
      <string name="about_privacy_description">Dicio verbindet sich nur mit externen Diensten, wenn es für die genutzte Funktion nötig ist oder um Ki-Modelle während der ersten Einrichtung herunterzuladen. Sämtlich Sprachverarbeitung geschieht lokal auf dem Gerät und die meisten Funktionen können offline genutzt werden.</string>
@@ -1552,6 +1684,38 @@ index 0000000..f8006a1
 +    "Deutsche Mediensteuerung" {
 +        checkSentence(Sentences.Media["de"], "nächster titel", "Next")
 +        checkSentence(Sentences.Media["de"], "vorheriger titel", "Previous")
++    }
++})
+diff --git a/app/src/test/kotlin/org/stypox/dicio/home/WakeDownloadTest.kt b/app/src/test/kotlin/org/stypox/dicio/home/WakeDownloadTest.kt
+new file mode 100644
+index 0000000..d2a7193
+--- /dev/null
++++ b/app/src/test/kotlin/org/stypox/dicio/home/WakeDownloadTest.kt
+@@ -0,0 +1,26 @@
++package org.stypox.dicio.home
++
++import io.kotest.core.spec.style.StringSpec
++import io.kotest.matchers.shouldBe
++import org.stypox.dicio.util.FileToDownload
++import java.nio.file.Files
++
++class WakeDownloadTest : StringSpec({
++    "Fehlende oder beschädigte Datei trotz gespeicherter URL erneut laden" {
++        val dir = Files.createTempDirectory("wake-check").toFile()
++        try {
++            val model = FileToDownload("https://example.org/model", dir.resolve("wake.tflite"),
++                sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
++            model.lastDownloadedUrlFile.writeText(model.url)
++            model.needsToBeDownloaded() shouldBe true
++            model.file.writeText("abc")
++            model.needsToBeDownloaded() shouldBe false
++            model.file.writeText("abd")
++            model.needsToBeDownloaded() shouldBe true
++            model.file.writeText("<html>404</html>")
++            model.needsToBeDownloaded() shouldBe true
++        } finally {
++            dir.deleteRecursively()
++        }
 +    }
 +})
 diff --git a/settings.gradle.kts b/settings.gradle.kts
