@@ -1,0 +1,41 @@
+name: Build Dicio Home Edition
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: delivery
+      - uses: actions/checkout@v4
+        with:
+          repository: DicioTeam/dicio-android
+          ref: v4.2
+          path: app
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: |
+          yes | sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "platform-tools"
+      - name: Apply Home Edition changes
+        run: git -C app apply ../delivery/Home-Edition.patch
+      - name: Build and test
+        working-directory: app
+        run: |
+          chmod +x gradlew
+          ./gradlew -Porg.gradle.java.installations.paths="${JAVA_HOME_17_X64}" :app:assembleDebug :app:testDebugUnitTest
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v4.2.1-home app/app/build/outputs/apk/debug/app-debug.apk delivery/Home-Edition.patch --title "Dicio Home Edition 4.2.1" --notes "Debug APK, Android 12 kompatibel. Die App-ID ist org.stypox.dicio.home. Das Weckwortmodell der Original-App bleibt getrennt."
